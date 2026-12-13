@@ -22,6 +22,7 @@ from zurich_opendata_mcp.tools.strb import (
     GetSTRBDetailInput,
     SearchSTRBInput,
     _departement_namen,
+    _strb_sql,
     _strb_where_clause,
     get_beschluesse_by_departement,
     get_stadtratsbeschluss_detail,
@@ -393,6 +394,151 @@ async def test_detail_zeigt_signierten_beschluss_ohne_zwilling():
     result = await zurich_strb_detail(GetSTRBDetailInput(beschlussnummer="1203/2025"))
 
     assert "**Titel:** STRB signiert - Tagesschule 2025 Ausbau" in result
+
+
+# ─── Sortierung und ESCAPE-Klausel ───────────────────────────────────────────
+
+
+def test_sortierung_ist_innerhalb_eines_tages_festgelegt():
+    # An einem Tag fallen bis zu 61 Beschlüsse an. Ohne zweiten Schlüssel
+    # schneidet LIMIT an einer beliebigen Stelle innerhalb des Tages ab.
+    sql_data, sql_count = _strb_sql("TRUE", 20)
+
+    assert 'ORDER BY "Beschlussdatum" DESC, "_id" DESC LIMIT 20' in sql_data
+    assert "ORDER BY" not in sql_count
+
+
+def test_escape_klausel_von_0_8_0_wird_verweigert():
+    f = fixture_json("ckan_strb_filter_mit_escape")
+
+    assert f["version"] == "0.8.0"
+    assert "ESCAPE '!'" in f["sql"]
+    assert f["status"] == 403
+    assert "like_escape" in f["body"]["error"]["message"]
+
+
+def test_derselbe_filter_ohne_escape_liefert():
+    mit = fixture_json("ckan_strb_filter_mit_escape")
+    ohne = fixture_json("ckan_strb_filter_ohne_escape")
+
+    # Dieselbe Frage, nur in anderer Form gestellt.
+    assert (ohne["parameter"], ohne["limit"]) == (mit["parameter"], mit["limit"])
+    assert "ESCAPE" not in ohne["sql"]
+    assert ohne["status"] == 200
+    # CKAN gibt die ausgeführte SQL zurück: aufgezeichnet ist, was lief.
+    assert ohne["body"]["result"]["sql"] == ohne["sql"]
+    assert ohne["body"]["result"]["records"]
+
+
+@respx.mock
+async def test_server_sendet_die_aufgezeichnete_sql():
+    f = fixture_json("ckan_strb_filter_ohne_escape")
+    records = f["body"]["result"]["records"]
+    route = respx.get(_SQL).mock(side_effect=_sql_side_effect(records, total=len(records)))
+
+    result = await zurich_strb_by_department(
+        BeschluesseDepartementInput(**f["parameter"], limit=f["limit"])
+    )
+
+    gesendet = [dict(c.request.url.params)["sql"] for c in route.calls]
+    daten_sql = next(sql for sql in gesendet if "COUNT(*)" not in sql)
+    assert daten_sql == f["sql"], (
+        "tools/strb.py baut eine andere SQL als aufgezeichnet: "
+        "`python scripts/record_fixtures.py` erneut laufen lassen"
+    )
+    for rec in records:
+        assert f"[{rec['Beschlussnummer']}]" in result
+
+
+# ─── Leertreffer: ein nächster Schritt statt einer Deutung ───────────────────
+
+
+@respx.mock
+async def test_leere_suche_nennt_naechste_schritte():
+    respx.get(_SQL).mock(side_effect=_sql_side_effect([], total=0))
+
+    result = await zurich_strb_search(SearchSTRBInput(query="Schulhäuser"))
+
+    assert "Nächste Schritte:\n- Gesucht wird nur im Titel" in result
+    assert "'Schulh' findet beide" in result
+    assert "nicht mit einem vermuteten Beschluss füllen" in result
+    # Keine Schritte zu Filtern, die gar nicht gesetzt sind.
+    assert "Departementsfilter" not in result
+    assert "Zeitraum" not in result
+
+
+@pytest.mark.parametrize(
+    ("departement", "erwartet", "unerwartet"),
+    [
+        ("SSD", "federführend kann ein anderes Departement sein", "Statt des Teilnamens"),
+        ("Rechtskonsulent", "federführend kann ein anderes Departement sein", "Statt des"),
+        ("Schul", "Statt des Teilnamens ein Kürzel verwenden", "federführend kann"),
+    ],
+)
+@respx.mock
+async def test_leere_suche_mit_filtern(departement, erwartet, unerwartet):
+    respx.get(_SQL).mock(side_effect=_sql_side_effect([], total=0))
+
+    result = await zurich_strb_search(
+        SearchSTRBInput(query="x", departement=departement, datum_bis="2026-01-31")
+    )
+
+    assert erwartet in result
+    assert unerwartet not in result
+    assert "- Den Zeitraum erweitern oder weglassen." in result
+
+
+@respx.mock
+async def test_leere_departementsabfrage_mit_zeitraum():
+    respx.get(_SQL).mock(side_effect=_sql_side_effect([], total=0))
+
+    result = await zurich_strb_by_department(
+        BeschluesseDepartementInput(departement="SSD", datum_von="2026-01-01")
+    )
+
+    assert "für Departement 'SSD' im Zeitraum 2026-01-01 – ? gefunden." in result
+    assert "Nächste Schritte:\n- Den Zeitraum erweitern oder weglassen.\n- Ein Kürzel" in result
+    assert "  - Schul- und Sportdepartement (SSD)" in result
+
+
+@respx.mock
+async def test_leere_departementsabfrage_ohne_zeitraum():
+    respx.get(_SQL).mock(side_effect=_sql_side_effect([], total=0))
+
+    result = await zurich_strb_by_department(BeschluesseDepartementInput(departement="ZZ"))
+
+    assert "Zeitraum" not in result
+    assert "Nächste Schritte:\n- Ein Kürzel aus dieser Liste" in result
+
+
+@respx.mock
+async def test_leeres_detail_nennt_naechste_schritte():
+    respx.get(_SEARCH).mock(return_value=_ckan({"records": []}))
+
+    result = await zurich_strb_detail(GetSTRBDetailInput(beschlussnummer="0472/2026"))
+
+    assert "ohne führende Nullen, z.B. '472/2026' statt '0472/2026'" in result
+    assert "mit `zurich_strb_search` über ein Stichwort aus dem Titel" in result
+    assert "Aus diesem einen Leertreffer nicht schliessen" in result
+
+
+@respx.mock
+async def test_kein_leertreffer_deutet_die_leere():
+    # Regel 4 des Skills mcp-data-fidelity: Ein Satz, der ein leeres Ergebnis
+    # erklärt, gibt dem Modell eine fertige Ausrede statt eines Auftrags.
+    respx.get(_SQL).mock(side_effect=_sql_side_effect([], total=0))
+    respx.get(_SEARCH).mock(return_value=_ckan({"records": []}))
+
+    texte = [
+        await zurich_strb_search(SearchSTRBInput(query="x", departement="Schul")),
+        await zurich_strb_by_department(BeschluesseDepartementInput(departement="ZZ")),
+        await zurich_strb_detail(GetSTRBDetailInput(beschlussnummer="1/2010")),
+    ]
+
+    for text in texte:
+        assert "Nächste Schritte:" in text
+        for deutung in ("Mögliche Gründe", "wahrscheinlich", "meist", "Hinweis:"):
+            assert deutung not in text
 
 
 # ─── Live: Drift-Alarme gegen die Quelle ─────────────────────────────────────

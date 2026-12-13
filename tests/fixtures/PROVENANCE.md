@@ -28,8 +28,8 @@ diese Aufzeichnung angeht.
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_show?id=mobilitat&include_datasets=true`
 - **Aufgezeichnet:** 2026-12-13
 - **Auswahl:** Kategorie «mobilitat»; `packages` auf die ersten 3 von 10 gekuerzt, `package_count` unveraendert
-- **Groesse:** 22254 B
-- **SHA-256:** `06bbcf93c254b1ec4b747588c017c93ac60fef06a551b2bb769ce8b3cc22474a`
+- **Groesse:** 27054 B
+- **SHA-256:** `b6ab05f25b82236a4cac757c6cfc44f096d734ec7841ed42184500f15a3dd85e`
 
 ## `ckan_package_search.json`
 
@@ -70,3 +70,19 @@ diese Aufzeichnung angeht.
 - **Auswahl:** Stadtratsbeschluss 3803/2026 mit den Parametern von `zurich_strb_detail`; vollstaendig, beide Zeilen (mit und ohne «STRB signiert» im Titel)
 - **Groesse:** 1990 B
 - **SHA-256:** `3fc31e022fba67f42cc6bbe599922e9a3ee5ae2b87dfc36a2bfa2b2fdb2afc3d`
+
+## `ckan_strb_filter_mit_escape.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT "Titel", "Beschlussnummer", "Beschlussdatum", "Federfuhrendes Departement", "Link" FROM "35c97bec-f8de-4521-814e-704dc98f71a2" WHERE "Federfuhrendes Departement" ILIKE '%SSD%' ESCAPE '!' AND "Beschlussdatum" >= '2026-11-01' AND "Beschlussdatum" <= '2026-11-30' ORDER BY "Beschlussdatum" DESC LIMIT 5`
+- **Aufgezeichnet:** 2026-12-13
+- **Auswahl:** Stadtratsbeschluesse, Filter {'departement': 'SSD', 'datum_von': '2026-11-01', 'datum_bis': '2026-11-30'} in der Form von 0.8.0 (`ESCAPE '!'`); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 799 B
+- **SHA-256:** `dc4eab9bb051b4aa5cd98a7d20ce07b8d756915e9785315ac960ce74958af875`
+
+## `ckan_strb_filter_ohne_escape.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT "Titel", "Beschlussnummer", "Beschlussdatum", "Federfuhrendes Departement", "Link" FROM "35c97bec-f8de-4521-814e-704dc98f71a2" WHERE ("Federfuhrendes Departement" ILIKE '%Schul- und Sportdepartement%' AND "Beschlussdatum" >= '2026-11-01' AND "Beschlussdatum" <= '2026-11-30') AND NOT ("Titel" ILIKE 'STRB signiert%' AND EXISTS (SELECT 1 FROM "35c97bec-f8de-4521-814e-704dc98f71a2" AS zwilling WHERE zwilling."Beschlussnummer" = "35c97bec-f8de-4521-814e-704dc98f71a2"."Beschlussnummer" AND zwilling."Titel" NOT ILIKE 'STRB signiert%')) ORDER BY "Beschlussdatum" DESC, "_id" DESC LIMIT 5`
+- **Aufgezeichnet:** 2026-12-13
+- **Auswahl:** Stadtratsbeschluesse, derselbe Filter {'departement': 'SSD', 'datum_von': '2026-11-01', 'datum_bis': '2026-11-30'} mit der SQL von `_strb_sql` (LIMIT 5); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 3471 B
+- **SHA-256:** `e27198a30ba17ee605392a9963b2c7e956358d5f7bd9255c44fd79ec86d8e454`

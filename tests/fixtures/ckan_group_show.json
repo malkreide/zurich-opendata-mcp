@@ -121,7 +121,7 @@
       "version": "1.0"
     },
     {
-      "author": "Grundlagen + Strategien, Tiefbauamt, Tiefbau- und Entsorgungsdepartement",
+      "author": "Prozesse & Qualität, Liegenschaften Stadt Zürich, Finanzdepartement",
       "author_email": null,
       "creator_user_id": "fb87ce0e-e695-45b6-8017-eeb36a2952ab",
       "dataQuality": "",
@@ -130,7 +130,7 @@
       ],
       "dateFirstPublished": "",
       "dateLastUpdated": "13.12.2026",
-      "id": "31124921-4783-411d-b0c0-8bbf001ff748",
+      "id": "70e8254e-4b2c-475f-b30e-4ae23ab79822",
       "isopen": true,
       "legalInformation": "",
       "license_id": "cc-zero",
@@ -138,12 +138,12 @@
       "license_url": "http://www.opendefinition.org/licenses/cc-zero",
       "maintainer": "Open Data Zürich",
       "maintainer_email": "opendata@zuerich.ch",
-      "metadata_created": "2026-12-02T06:44:53.477225",
-      "metadata_modified": "2026-12-13T07:39:50.401658",
-      "name": "geo_oeffentlich_zugaengliche_parkhaeuser",
-      "notes": "Der Datensatz umfasst alle Parkhäuser auf dem Gebiet der Stadt Zürich, die Kunden und / oder Besuchern öffentlich zugängliche Parkplätze anbieten. Die Daten werden alle zwei Jahre manuell erhoben (2015, 2017, 2019 ...) und in der Datenbank nachgeführt. Die Daten sind somit nicht tagesaktuell und es bestehen auch keine Angaben über die Belegung der Parkfelder. Einzelne Parkfelder können zudem kurzfristig ummarkiert oder beispielsweise infolge von Baumassnahmen nicht zugänglich sein. \n\n**Zweck**: Parkraumplanung, für Statistisches Jahrbuch / STIP, für Controlling &quot;Stadtverkehr 2025&quot;, für Bilanzierung des Historischen Parkplatzkompromisses",
+      "metadata_created": "2026-12-02T06:44:15.335024",
+      "metadata_modified": "2026-12-13T07:39:26.175677",
+      "name": "geo_liegenschafteninventar_ogd",
+      "notes": "Das Liegenschafteninventar OGD umfasst alle Grundstücke und Gebäude, die im Eigentum der Stadt Zürich sind mit Ausnahme der Strassen und Plätze (öffentlicher Grund). Zusätzlich sind wichtige Rechte (Wegrechte etc.) enthalten.\n\nMit Gemeindeabstimmung vom 27. September 2020 wurden die Finanzkompetenzen für den Erwerb von Liegenschaften neu geregelt (Teilrevision Gemeindeordnung, Inkraftsetzung 1. Juli 2021). Parallel dazu hat der Gemeinderat in Art. 14bis Finanzhaushaltverordnung (AS 611.101) neue Informations- und Dokumentationspflichten im Zusammenhang mit dem Erwerb und der Zuordnung von städtischen Liegenschaften festgelegt. Diese umfassen u.a. die laufende Aktualisierung eines öffentlich einsehbaren geodatenbasierten Liegenschafteninventars einschliesslich Angaben zur Vermögenszuweisung.\n\n**Zweck**: Das Inventar dient der Stadt Zürich, Liegenschaften, beim Verwalten, Kaufen und Verkaufen von Grundstücken und Gebäuden.\nDas Inventar dient den Dienststellen der Stadt Zürich als Grundlage für die verwaltungsinternen Aufgaben sowie der Öffentlichkeit als Information über das städtische Eigentum. Der Datensatz enthält keine Finanzwerte.",
       "num_resources": 9,
-      "num_tags": 7,
+      "num_tags": 13,
       "organization": {
         "id": "stadt-zurich",
         "name": "stadt-zurich",
@@ -160,15 +160,15 @@
       "private": false,
       "relationships_as_object": [],
       "relationships_as_subject": [],
-      "spatialRelationship": "Stadt Zürich",
-      "sszBemerkungen": "**Genereller Hinweis zum Geodatensatz:**\n\nEs handelt sich hierbei um einen Geodatensatz, welcher aus mehreren Geodatenelmenten besteht. Diese Geodatenelemente werden hier nicht im Detail beschrieben. Sie finden jedoch sämtliche Informationen - wie beispielsweise die Attributbeschreibungen - [«**Öffentlich zugängliche Parkhäuser»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/67516942-461e-4205-a39e-72f287ce158d).\n\t\t\t   \n\n**Datenerfassung:**\n\nManuelle Erhebungen alle zwei Jahre im gesamten Stadtgebiet, in der Innenstadt jährlich\n\n**Geodatenelemente:**\n\nDie vollständige Metadatenbeschreibung der Geodatenelemente finden Sie ebenfalls unter [«**Öffentlich zugängliche Parkhäuser»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/md.viewer#/full_view/67516942-461e-4205-a39e-72f287ce158d).\n\n***POI_PARKHAUS_ATT***: \n\n\n\n\n***POI_PARKHAUS_VIEW***: \n\n\n\n\n\n\n**Statisches Vorschaubild:**\n\n![BildText](https://www.gis.stadt-zuerich.ch/zueriplan_docs/geocat/67516942-461e-4205-a39e-72f287ce158d.png)\n\n",
+      "spatialRelationship": "Schweiz",
+      "sszBemerkungen": "**Genereller Hinweis zum Geodatensatz:**\n\nEs handelt sich hierbei um einen Geodatensatz, welcher aus mehreren Geodatenelmenten besteht. Diese Geodatenelemente werden hier nicht im Detail beschrieben. Sie finden jedoch sämtliche Informationen - wie beispielsweise die Attributbeschreibungen - [«**Liegenschafteninventar OGD»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/0d8a9cac-ee07-494f-9ae3-e8e3f2e240a9).\n\t\t\t   \n\n**Informationen zum Datensatz:**\n\nAusserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Objekte geometrisch korrekt aufgenommen. Der Datensatz enthält keine Finanzwerte.\n\n**Datenerfassung:**\n\nDas Liegenschafteninventar wird seit ca. 16 Jahren digital geführt. In den Jahren 2004-2005 wurde die Datenbank auf SQLServer portiert und die Geometrie-Objekte wurden erstmalig auf Basis der Amtlichen Vermessungsdaten in ArcGIS erfasst.\nDie Nachführung der Daten erfolgt laufend durch die Mitarbeitenden des Bereiches Grundstücke & Baurechte von Liegenschaften Stadt Zürich. Jeweils Anfangs Jahr wird das vergangene Jahr abgeschlossen. Die Tabellen mit den Daten des aktuellen Jahres sind jeweils vom 1. Januar bis zum Abschluss der Historisierung des vorangegangenen Jahresendstandes leer. Die Zeitspanne dauert normalerweise von Januar bis März. Während dieser Zeit werden noch Änderungen am Datenbestand vorgenommen. Sobald der Jahresabschluss durchgeführt ist, sind die Daten des aktuellen Jahres sowie der definitive Jahresstand des Vorjahres verfügbar.\nDie Daten werden wöchentlich im GeoServer nachgeführt.\n\n**Datengrundlage:**\n\nDie Objekte werden auf den Amtlichen Vermessungsdaten digitalisiert. Die Genauigkeit liegt hier im Zentimeterbereich. Dort, wo für die Unterteilung der Objekte keine AV-Objekte vorliegen werden die Objekte auf Basis des Übersichtsplanes, der Landeskarte oder der Orthofotos digitalisiert. Die Genauigkeit liegt hier im Dezimeter- bis Meterbereich.\n\n**Geodatenelemente:**\n\nDie vollständige Metadatenbeschreibung der Geodatenelemente finden Sie ebenfalls unter [«**Liegenschafteninventar OGD»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/md.viewer#/full_view/0d8a9cac-ee07-494f-9ae3-e8e3f2e240a9).\n\n***V_LVZ_GRUNDSTUECK***: \n\nAlle Grundstücke, die im Besitz der Stadt Zürich sind.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Grundstücke geometrisch korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\nDie Tabelle mit den Daten des aktuellen Jahres ist jeweils vom 1. Januar bis zum Abschluss der Historisierung des vorangegangenen Jahresendstandes leer. Die Zeitspanne dauert normalerweise von Januar bis März. Während dieser Zeit werden noch Änderungen am Datenbestand vorgenommen. Sobald der Jahresabschluss durchgeführt ist, sind die Daten des aktuellen Jahres sowie der definitive Jahresstand des Vorjahres verfügbar.\n\n\n***V_LVZ_GEBAEUDE***: \n\nAlle Gebäude, die im Besitz der Stadt Zürich sind.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Gebäudegrundrisse korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\nDie Tabelle mit den Daten des aktuellen Jahres ist jeweils vom 1. Januar bis zum Abschluss der Historisierung des vorangegangenen Jahresendstandes leer. Die Zeitspanne dauert normalerweise von Januar bis März. Während dieser Zeit werden noch Änderungen am Datenbestand vorgenommen. Sobald der Jahresabschluss durchgeführt ist, sind die Daten des aktuellen Jahres sowie der definitive Jahresstand des Vorjahres verfügbar.\n\n\n***V_LVZ_GEBAEUDE_VORJAHR***: \n\nAlle Gebäude, die im Besitz der Stadt Zürich sind. Stand der Daten entspricht dem Vorjahr.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Gebäudegrundrisse korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\n\n\n***V_LVZ_RECHT***: \n\nRechte der Stadt Zürich, die sich auf Grundstücke befinden, die nicht im Besitz der Stadt Zürich sind.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Rechte geometrisch korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\nDie Tabelle mit den Daten des aktuellen Jahres ist jeweils vom 1. Januar bis zum Abschluss der Historisierung des vorangegangenen Jahresendstandes leer. Die Zeitspanne dauert normalerweise von Januar bis März. Während dieser Zeit werden noch Änderungen am Datenbestand vorgenommen. Sobald der Jahresabschluss durchgeführt ist, sind die Daten des aktuellen Jahres sowie der definitive Jahresstand des Vorjahres verfügbar.\n\n\n***V_LVZ_GRUNDSTUECK_VORJAHR***: \n\nAlle Grundstücke, die im Besitz der Stadt Zürich sind. Der Stand der Daten entspricht dem Vorjahr.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Grundstücke geometrisch korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\n\n\n***V_LVZ_RECHT_VORJAHR***: \n\nRechte der Stadt Zürich, die sich auf Grundstücke befinden, die nicht im Besitz der Stadt Zürich sind. Der Stand der Daten entspricht dem Vorjahr.\nAchtung: Ausserhalb des Gemeindegebietes der Stadt Zürich ist nur ein Teil der Rechte geometrisch korrekt aufgenommen. Bitte Rücksprache mit LSZ nehmen.\n\n\n\n\n**Statisches Vorschaubild:**\n\n![BildText](https://www.gis.stadt-zuerich.ch/zueriplan_docs/geocat/0d8a9cac-ee07-494f-9ae3-e8e3f2e240a9.png)\n\n",
       "sszFields": "[]",
       "state": "active",
       "timeRange": "Laufende Nachführung",
-      "title": "Öffentlich zugängliche Parkhäuser",
+      "title": "Liegenschafteninventar OGD",
       "type": "dataset",
       "updateInterval": [
-        "jaehrlich"
+        "woechentlich"
       ],
       "url": "GIS-Zentrum, Geomatik + Vermessung, Tiefbau- und Entsorgungsdepartement",
       "version": "1.0"

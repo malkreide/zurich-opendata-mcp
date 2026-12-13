@@ -14,16 +14,38 @@ Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen
 CKAN verweigert die ESCAPE-Klausel ihrer Filter mit HTTP 403, seit einem
 Zeitpunkt, der nicht gemessen ist. Dazu kommen ein Sicherheits-Nachtrag zum
 SELECT-Gate von `zurich_datastore_sql` und der `mcp`-Floor 2.2.0 wegen
-Advisories, die den `--http`-Modus betreffen. Keine Signatur eines Tools
-ändert sich.
+Advisories, die den `--http`-Modus betreffen. Leere STRB-Ergebnisse nennen
+neu einen nächsten Schritt, und Beschlüsse vom selben Tag kommen in fester
+Reihenfolge. Keine Signatur eines Tools ändert sich.
 
 **Eine Verhaltensänderung, die Aufmerksamkeit verdient:** `zurich_datastore_sql`
 nimmt CKAN-Aliasnamen für Ressourcen nicht mehr an, nur noch die Ressourcen-ID
 (siehe Security). Wer Abfragen mit einem Alias gespeichert hat, muss die ID
 einsetzen; `zurich_get_dataset` liefert sie.
 
-Gemessen auf dem Release-Stand: 396 Tests bei 100 % Coverage, `mypy` ohne
+Gemessen auf dem Release-Stand: 408 Tests bei 100 % Coverage, `mypy` ohne
 Ausnahmen, die STRB-Live-Tests gegen die Quelle grün.
+
+### Changed
+
+- **Leere STRB-Ergebnisse nennen einen nächsten Schritt statt einer Deutung.**
+  Bisher stand bei leerer Suche nur, wie weit das Archiv zurückreicht. Beim
+  Detail standen «Mögliche Gründe», darunter «Nicht-öffentliche Beschlüsse sind
+  nicht im Datensatz enthalten». Solche Sätze geben dem Modell eine fertige
+  Erklärung für die Leere und keinen Anlass nachzufassen (Skill
+  `mcp-data-fidelity`, Regeln 3 und 4).
+
+  Jetzt steht dort, was als Nächstes zu tun ist, und nur zu Filtern, die auch
+  gesetzt sind. In der Suche ist das zuerst ein kürzerer Wortstamm, denn gesucht
+  wird als Teilstring im Titel: «Schulhaus» findet «Schulhausneubau», aber
+  nicht «Schulhäuser». Danach folgen Departementsfilter und Zeitraum. In der
+  Departements-Abfrage sind es der Zeitraum und die Liste der Kürzel, im Detail
+  die Nummer ohne führende Nullen und die Titelsuche. Dazu kommt ausdrücklich,
+  aus einem Leertreffer nicht zu schliessen, es gebe den Beschluss nicht.
+
+  Gemessen am 2026-12-13: Keine Beschlussnummer beginnt mit einer Null, und 24
+  Titel enthalten «Schulhäuser», aber nicht «Schulhaus». Übernommen aus dem
+  parallelen Entwurf PR #140.
 
 ### Removed
 
@@ -62,6 +84,14 @@ Ausnahmen, die STRB-Live-Tests gegen die Quelle grün.
   live belegt: `_` als Suchbegriff trifft die Titel mit Unterstrich, nicht alle
   13 920 Beschlüsse.
 
+  Für denselben Filter (SSD, November 2026) sind beide Antworten aufgezeichnet,
+  mit und ohne die Klausel. `ckan_strb_filter_mit_escape.json` hält die SQL von
+  0.8.0 fest, mit Status 403 und Antwortkörper. `ckan_strb_filter_ohne_escape.json`
+  hält die SQL fest, die `_strb_sql` heute baut, mit Status 200 und Zeilen. Ein
+  Test prüft, dass der Server genau diese SQL sendet. `record_fixtures.py`
+  bricht ab, falls CKAN die Form von 0.8.0 nicht mehr mit 403 abweist.
+  Übernommen aus PR #140.
+
 - **Ein Departementskürzel findet die Beschlüsse vor Februar 2025.** Das Feld
   «Federfuhrendes Departement» trägt das Kürzel erst seit dem 26.02.2025
   («Schul- und Sportdepartement (SSD)»), davor nur den Namen. Der Filter suchte
@@ -81,6 +111,15 @@ Ausnahmen, die STRB-Live-Tests gegen die Quelle grün.
   signierter Beschluss ohne Zwilling bliebe sichtbar. `zurich_strb_detail` holt
   alle Zeilen einer Nummer statt einer und zeigt die ohne Präfix; die
   Reihenfolge sichert CKAN nicht zu.
+
+- **Gleichdatierte Stadtratsbeschlüsse kommen in fester Reihenfolge.** Suche
+  und Departements-Abfrage sortierten nur nach Datum. An einem Tag fallen aber
+  bis zu 61 Beschlüsse an (gemessen am 2026-12-13, für den 24.08.2011). In
+  welcher Reihenfolge sie kamen, war nicht festgelegt, ein `LIMIT` konnte also
+  an beliebiger Stelle innerhalb des Tages abschneiden. Beobachtet ist ein
+  Wechsel nicht, zugesichert war die Reihenfolge aber auch nicht. Jetzt wird
+  zusätzlich nach `_id` absteigend sortiert, die zuletzt erfasste Zeile zuerst.
+  Übernommen aus PR #140.
 
 - **Das STRB-Archiv beginnt im Januar 2010, nicht im Februar 2025.** So stand es
   in den Tool-Beschreibungen, in den Hinweisen bei leerem Ergebnis und in
