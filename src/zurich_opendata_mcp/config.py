@@ -148,19 +148,33 @@ AIR_PARAMETERS = ["NO", "NO2", "NOx", "O3", "PM10", "PM2.5"]
 # Stadtratsbeschlüsse (STRB)
 STRB_RESOURCE_ID = "35c97bec-f8de-4521-814e-704dc98f71a2"
 
-STRB_DEPARTEMENTE = [
-    "Departement der Industriellen Betriebe (DIB)",
-    "Finanzdepartement (FD)",
-    "Gesundheits- und Umweltdepartement (GUD)",
-    "Hochbaudepartement (HBD)",
-    "Präsidialdepartement (PRD)",
-    "Rechtskonsulent (RK)",
-    "Schul- und Sportdepartement (SSD)",
-    "Sicherheitsdepartement (SID)",
-    "Sozialdepartement (SD)",
-    "Stadtkanzlei (SKZ)",
-    "Tiefbau- und Entsorgungsdepartement (TED)",
-]
+# Kürzel → die Formen, unter denen ein Departement im Feld
+# "Federfuhrendes Departement" steht. Das Feld trägt das Kürzel erst seit dem
+# 26.02.2025 ("Schul- und Sportdepartement (SSD)"), davor nur den Namen
+# ("Schul- und Sportdepartement"); die Stadtkanzlei schon seit 2012. Ein Filter
+# auf das Kürzel allein fand deshalb nur die Beschlüsse ab Februar 2025.
+# Gefiltert wird auf den Namen, der in beiden Schreibweisen steckt — und in
+# Mehrfachnennungen wie "Allgemeine Verwaltung, Schul- und Sportdepartement".
+# Weitere Formen sind Ämter und Sonderfälle, die das Feld an Stelle des
+# Departements führt (gemessen am 13.12.2026, je 1–2 Beschlüsse). Der erste
+# Name je Eintrag ist die Bezeichnung des Departements.
+STRB_DEPARTEMENT_NAMEN: dict[str, tuple[str, ...]] = {
+    "DIB": ("Departement der Industriellen Betriebe", "Verkehrsbetriebe"),
+    "FD": ("Finanzdepartement",),
+    "GUD": ("Gesundheits- und Umweltdepartement",),
+    "HBD": ("Hochbaudepartement", "Amt für Städtebau"),
+    "PRD": ("Präsidialdepartement",),
+    "RK": ("Rechtskonsulent",),
+    "SSD": ("Schul- und Sportdepartement",),
+    "SID": ("Sicherheitsdepartement",),
+    "SD": ("Sozialdepartement",),
+    "SKZ": ("Stadtkanzlei", "SKZ-GEVER"),
+    "TED": ("Tiefbau- und Entsorgungsdepartement", "Tiefbauamt"),
+}
+
+STRB_DEPARTEMENTE = sorted(
+    f"{namen[0]} ({kuerzel})" for kuerzel, namen in STRB_DEPARTEMENT_NAMEN.items()
+)
 
 # Literal aliases for Pydantic input models. Keep in sync with the runtime
 # lists/dicts above — a drift test in tests/test_server.py asserts equality.

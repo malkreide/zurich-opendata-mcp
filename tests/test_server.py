@@ -274,14 +274,29 @@ def test_sql_escape_doubles_single_quotes():
 
 
 def test_sql_escape_neutralises_like_wildcards():
-    """Audit rerun §2.3: %, _ and the '!' ESCAPE character itself are escaped
-    so user input matches literally inside the ILIKE pattern."""
+    """Audit rerun §2.3: % and _ get LIKE's default escape character, the
+    backslash, so user input matches literally inside the ILIKE pattern.
+    The backslash itself is doubled first, so the ones added here stay
+    single; '!' is no longer special and passes through."""
     from zurich_opendata_mcp.tools.strb import _sql_escape
 
-    assert _sql_escape("100%") == "100!%"
-    assert _sql_escape("a_b") == "a!_b"
-    assert _sql_escape("wow!") == "wow!!"
-    assert _sql_escape("100%_!") == "100!%!_!!"
+    assert _sql_escape("100%") == "100\\%"
+    assert _sql_escape("a_b") == "a\\_b"
+    assert _sql_escape("wow!") == "wow!"
+    assert _sql_escape("100%_\\") == "100\\%\\_\\\\"
+
+
+def test_strb_sql_carries_no_escape_clause():
+    """CKAN refuses `ILIKE … ESCAPE …` with 403 ("Not authorized to call
+    function pg_catalog.like_escape", measured 13.12.2026): PostgreSQL turns
+    the clause into a like_escape() call. Every filter must do without it."""
+    from zurich_opendata_mcp.tools.strb import _OHNE_SIGNIERT_DUBLETTE, _strb_where_clause
+
+    where = _strb_where_clause(
+        query="100%_x", departement="HBD", datum_von="2025-01-01", datum_bis="2025-12-31"
+    )
+    assert "ESCAPE" not in where.upper()
+    assert "ESCAPE" not in _OHNE_SIGNIERT_DUBLETTE.upper()
 
 
 def test_strb_where_clause_neutralises_quote_injection():
@@ -299,7 +314,7 @@ def test_strb_where_clause_neutralises_quote_injection():
     assert where.count(" ILIKE ") == 1
     assert " AND " not in where
     # Every single quote from the payload is doubled, wildcards escaped.
-    assert where == "\"Titel\" ILIKE '%x!%'' OR 1=1 OR ''!%%' ESCAPE '!'"
+    assert where == "\"Titel\" ILIKE '%x\\%'' OR 1=1 OR ''\\%%'"
 
 
 def test_strb_where_clause_neutralises_departement_injection():
@@ -310,20 +325,19 @@ def test_strb_where_clause_neutralises_departement_injection():
     assert where.count(" ILIKE ") == 1
     assert " AND " not in where
     # Payload sits inside the literal with the quote doubled.
-    assert where == (
-        "\"Federfuhrendes Departement\" ILIKE '%SSD'' UNION SELECT 1,2,3 --%' ESCAPE '!'"
-    )
+    assert where == ("\"Federfuhrendes Departement\" ILIKE '%SSD'' UNION SELECT 1,2,3 --%'")
 
 
 def test_strb_where_clause_escapes_ilike_wildcards():
     """A literal % or _ in the search term must not act as a wildcard
-    (audit rerun §2.3): with ESCAPE '!', !% and !_ match the literal
-    characters. CKAN's SQL endpoint rejects a backslash ESCAPE clause
-    with 409, hence '!' as the escape character."""
+    (audit rerun §2.3): with LIKE's default escape character, \\% and \\_
+    match the literal characters. No ESCAPE clause — CKAN refuses the
+    like_escape() call it turns into (403), and an explicit backslash
+    clause with 409."""
     from zurich_opendata_mcp.tools.strb import _strb_where_clause
 
     where = _strb_where_clause(query="100%_Zuschuss")
-    assert where == "\"Titel\" ILIKE '%100!%!_Zuschuss%' ESCAPE '!'"
+    assert where == "\"Titel\" ILIKE '%100\\%\\_Zuschuss%'"
 
 
 def test_strb_where_clause_dates_pass_through_unescaped():
@@ -341,7 +355,7 @@ def test_strb_where_clause_combines_conditions_with_and():
     where = _strb_where_clause(query="Volksschule", departement="SSD", datum_von="2025-02-01")
     assert where.count(" AND ") == 2
     assert "Volksschule" in where
-    assert "SSD" in where
+    assert "Schul- und Sportdepartement" in where
     assert "2025-02-01" in where
 
 

@@ -9,26 +9,50 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..app import mcp
-from ..config import STRB_DEPARTEMENTE, STRB_RESOURCE_ID, OutputFormat
+from ..config import (
+    STRB_DEPARTEMENT_NAMEN,
+    STRB_DEPARTEMENTE,
+    STRB_RESOURCE_ID,
+    OutputFormat,
+)
 from ..formatters import handle_api_error
 from ..http_client import ckan_request
 
 
 def _sql_escape(value: str) -> str:
-    # Escapes for use inside an ILIKE '%…%' ESCAPE '!' pattern literal:
-    # backslash and single quote for the string literal, then '!' (the
-    # ESCAPE character — CKAN's SQL endpoint rejects a backslash ESCAPE
-    # clause with 409, hence '!') and finally the LIKE wildcards % and _
-    # so user input always matches literally (audit rerun §2.3). Dates do
-    # not flow through here because they are regex-validated at the
-    # Pydantic layer (^\d{4}-\d{2}-\d{2}$) and cannot contain any of these.
-    return (
-        value.replace("\\", "\\\\")
-        .replace("'", "''")
-        .replace("!", "!!")
-        .replace("%", "!%")
-        .replace("_", "!_")
-    )
+    # Escapes for use inside an ILIKE '%…%' pattern literal with LIKE's
+    # default escape character, the backslash: first the backslash itself
+    # (so the ones added below are not doubled again), then the single quote
+    # for the string literal, then the LIKE wildcards % and _ so user input
+    # always matches literally (audit rerun §2.3). Dates do not flow through
+    # here because they are regex-validated at the Pydantic layer
+    # (^\d{4}-\d{2}-\d{2}$) and cannot contain any of these.
+    #
+    # No ESCAPE clause. PostgreSQL rewrites `ILIKE p ESCAPE c` into a call of
+    # like_escape(), and CKAN's SQL endpoint refuses it: HTTP 403 "Not
+    # authorized to call function pg_catalog.like_escape" (measured
+    # 13.12.2026). The clause used to name '!' — verified live when it was
+    # introduced, refused since an unknown date, and every filtered STRB query
+    # failed with it. An explicit backslash ESCAPE clause was refused with 409
+    # before. Without a clause the backslash is the default and no function is
+    # called. That needs standard_conforming_strings on, so a doubled
+    # backslash reaches LIKE as two characters (measured: length('\\') = 2).
+    return value.replace("\\", "\\\\").replace("'", "''").replace("%", "\\%").replace("_", "\\_")
+
+
+def _departement_namen(departement: str) -> tuple[str, ...]:
+    """Löst ein Kürzel oder eine Departementsbezeichnung auf alle Formen auf.
+
+    'SSD', 'ssd', 'Schul- und Sportdepartement' und
+    'Schul- und Sportdepartement (SSD)' ergeben dieselben Namen. Alles andere
+    bleibt Teilname und wird unverändert gesucht.
+    """
+    eingabe = departement.strip().casefold()
+    for kuerzel, namen in STRB_DEPARTEMENT_NAMEN.items():
+        bezeichnungen = (kuerzel, namen[0], f"{namen[0]} ({kuerzel})")
+        if eingabe in (b.casefold() for b in bezeichnungen):
+            return namen
+    return (departement,)
 
 
 def _strb_where_clause(
@@ -40,11 +64,13 @@ def _strb_where_clause(
     """Erstellt die WHERE-Klausel für STRB-SQL-Queries."""
     conditions: list[str] = []
     if query:
-        conditions.append(f"\"Titel\" ILIKE '%{_sql_escape(query)}%' ESCAPE '!'")
+        conditions.append(f"\"Titel\" ILIKE '%{_sql_escape(query)}%'")
     if departement:
-        conditions.append(
-            f"\"Federfuhrendes Departement\" ILIKE '%{_sql_escape(departement)}%' ESCAPE '!'"
-        )
+        treffer = [
+            f"\"Federfuhrendes Departement\" ILIKE '%{_sql_escape(name)}%'"
+            for name in _departement_namen(departement)
+        ]
+        conditions.append(treffer[0] if len(treffer) == 1 else f"({' OR '.join(treffer)})")
     if datum_von:
         conditions.append(f"\"Beschlussdatum\" >= '{datum_von}'")
     if datum_bis:
@@ -52,8 +78,30 @@ def _strb_where_clause(
     return " AND ".join(conditions) if conditions else "TRUE"
 
 
+# Seit Mai 2026 führt die Quelle viele Beschlüsse doppelt: eine zweite Zeile
+# mit derselben Nummer, demselben Datum und Link, deren Titel mit «STRB
+# signiert» beginnt ("STRB signiert - ", "STRB signiert: ", "STRB Signiert: ",
+# "STRB signiert- ", teils mit " - Kopie" am Ende). Gemessen am 13.12.2026:
+# 67 solche Zeilen, jede mit einem Zwilling ohne Präfix. Ausgeblendet wird eine
+# Zeile nur, wenn der Zwilling existiert — ein signierter Beschluss ohne
+# Zwilling bleibt sichtbar. Daten- und Count-Query tragen dieselbe Bedingung,
+# sonst stimmt die gemeldete Gesamtzahl nicht mit der Liste überein.
+_SIGNIERT = "STRB signiert%"
+_OHNE_SIGNIERT_DUBLETTE = (
+    f"NOT (\"Titel\" ILIKE '{_SIGNIERT}' AND EXISTS ("
+    f'SELECT 1 FROM "{STRB_RESOURCE_ID}" AS zwilling '
+    f'WHERE zwilling."Beschlussnummer" = "{STRB_RESOURCE_ID}"."Beschlussnummer" '
+    f"AND zwilling.\"Titel\" NOT ILIKE '{_SIGNIERT}'))"
+)
+
+
+def _ist_signiert_dublette(rec: dict) -> bool:
+    return str(rec.get("Titel", "")).casefold().startswith("strb signiert")
+
+
 async def _strb_query(where: str, limit: int) -> tuple[list[dict], int]:
     """Führt Daten- und Count-Query aus und gibt (records, total) zurück."""
+    where = f"({where}) AND {_OHNE_SIGNIERT_DUBLETTE}"
     sql_data = (
         f'SELECT "Titel", "Beschlussnummer", "Beschlussdatum", '
         f'"Federfuhrendes Departement", "Link" '
@@ -119,9 +167,10 @@ class SearchSTRBInput(BaseModel):
     departement: str | None = Field(
         default=None,
         description=(
-            "Optionaler Departement-Filter. Kürzel oder Teilname genügt, z.B. 'SSD', 'FD', 'PRD'. "
-            "Vollständige Bezeichnungen: 'Schul- und Sportdepartement (SSD)', "
-            "'Finanzdepartement (FD)', 'Präsidialdepartement (PRD)', usw."
+            "Optionaler Departement-Filter: Kürzel wie 'SSD', 'FD', 'PRD' oder die "
+            "Bezeichnung, z.B. 'Schul- und Sportdepartement'. Ein Kürzel findet auch "
+            "die Beschlüsse vor Februar 2025, die ohne Kürzel erfasst sind. Jede "
+            "andere Eingabe gilt als Teilname."
         ),
         max_length=100,
     )
@@ -163,7 +212,7 @@ async def zurich_strb_search(params: SearchSTRBInput) -> str:
     Nutzt den CKAN Datastore SQL-Endpoint für flexible ILIKE-Suche im Beschlusstitel
     mit optionalen Filtern nach Departement und/oder Datumsbereich.
 
-    Datenverfügbarkeit: öffentliche Beschlüsse ab Februar 2025, laufend aktualisiert.
+    Datenverfügbarkeit: öffentliche Beschlüsse seit Januar 2010, wöchentlich aktualisiert.
     Lizenz: CC0 (gemeinfrei, keine Einschränkungen).
 
     Args:
@@ -180,7 +229,7 @@ async def zurich_strb_search(params: SearchSTRBInput) -> str:
             - beschlussnummer: z.B. '1203/2025'
             - titel: Vollständiger Beschlusstitel
             - datum: ISO-Datum des Beschlusses
-            - departement: Federführendes Departement (mit Kürzel)
+            - departement: Federführendes Departement (Kürzel erst ab Februar 2025)
             - link: Direktlink auf stadt-zuerich.ch
     """
     try:
@@ -201,7 +250,7 @@ async def zurich_strb_search(params: SearchSTRBInput) -> str:
                     if params.datum_von or params.datum_bis
                     else ""
                 )
-                + "\n\nHinweis: Das Archiv enthält öffentliche Beschlüsse ab Februar 2025."
+                + "\n\nHinweis: Das Archiv enthält öffentliche Beschlüsse seit Januar 2010."
             )
 
         if params.format == "json":
@@ -259,7 +308,10 @@ class BeschluesseDepartementInput(BaseModel):
             "'SD' → Sozialdepartement, "
             "'SKZ' → Stadtkanzlei, "
             "'DIB' → Departement der Industriellen Betriebe, "
-            "'RK' → Rechtskonsulent."
+            "'RK' → Rechtskonsulent. "
+            "Ein Kürzel findet auch die Beschlüsse vor Februar 2025, die ohne Kürzel "
+            "erfasst sind. Jede andere Eingabe gilt als Teilname, z.B. 'Allgemeine "
+            "Verwaltung' (2010–2023, keinem Departement zugeordnet)."
         ),
         min_length=2,
         max_length=100,
@@ -300,7 +352,8 @@ async def zurich_strb_by_department(params: BeschluesseDepartementInput) -> str:
     """Gibt alle öffentlichen Stadtratsbeschlüsse eines Departements zurück.
 
     Ideal für institutionelle Analysen, z.B. alle Beschlüsse des Schul- und
-    Sportdepartements (SSD) in einem bestimmten Quartal oder Jahr.
+    Sportdepartements (SSD) in einem bestimmten Quartal oder Jahr. Archiv seit
+    Januar 2010; ein Kürzel findet beide Schreibweisen des Departements.
 
     Args:
         params (BeschluesseDepartementInput): Parameter mit:
@@ -403,7 +456,7 @@ async def zurich_strb_detail(params: GetSTRBDetailInput) -> str:
 
     Returns:
         str: Markdown-Detailansicht mit beschlussnummer, titel, datum, departement, link.
-             Fehlermeldung wenn Beschluss nicht gefunden oder ausserhalb des Archivs (vor Feb 2025).
+             Fehlermeldung wenn Beschluss nicht gefunden oder ausserhalb des Archivs (vor 2010).
     """
     try:
         result = await ckan_request(
@@ -413,7 +466,11 @@ async def zurich_strb_detail(params: GetSTRBDetailInput) -> str:
                 # Must be a JSON string: a raw dict would be urlencoded as its
                 # Python repr (single quotes), which CKAN rejects with a 409.
                 "filters": json.dumps({"Beschlussnummer": params.beschlussnummer}),
-                "limit": 1,
+                # Nicht 1: Zu einer Nummer kann die Quelle zwei Zeilen führen,
+                # die zweite mit «STRB signiert» im Titel (siehe oben). Die
+                # Reihenfolge ist nicht zugesichert (CKAN meldet kein `sort`),
+                # also alle holen und die Zeile ohne Präfix wählen.
+                "limit": 10,
             },
         )
         records = result.get("records", [])
@@ -422,12 +479,13 @@ async def zurich_strb_detail(params: GetSTRBDetailInput) -> str:
             return (
                 f"Stadtratsbeschluss '{params.beschlussnummer}' nicht gefunden.\n\n"
                 f"Mögliche Gründe:\n"
-                f"- Das Archiv enthält öffentliche Beschlüsse ab Februar 2025\n"
+                f"- Das Archiv enthält öffentliche Beschlüsse seit Januar 2010\n"
                 f"- Format prüfen: NNNN/JJJJ (z.B. '1203/2025')\n"
                 f"- Nicht-öffentliche Beschlüsse sind nicht im Datensatz enthalten"
             )
 
-        r = _format_strb_record(records[0])
+        rec = next((r for r in records if not _ist_signiert_dublette(r)), records[0])
+        r = _format_strb_record(rec)
         return "\n".join(
             [
                 f"## Stadtratsbeschluss {r['beschlussnummer']}",

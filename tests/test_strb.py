@@ -10,13 +10,19 @@ from __future__ import annotations
 import json
 
 import httpx
+import pytest
 import respx
+from fixture_data import fixture_json
 
-from zurich_opendata_mcp.config import CKAN_API_URL
+from zurich_opendata_mcp.config import CKAN_API_URL, STRB_DEPARTEMENT_NAMEN, STRB_RESOURCE_ID
+from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.tools.strb import (
+    _OHNE_SIGNIERT_DUBLETTE,
     BeschluesseDepartementInput,
     GetSTRBDetailInput,
     SearchSTRBInput,
+    _departement_namen,
+    _strb_where_clause,
     get_beschluesse_by_departement,
     get_stadtratsbeschluss_detail,
     search_stadtratsbeschluesse,
@@ -89,7 +95,8 @@ async def test_strb_search_empty():
     result = await search_stadtratsbeschluesse(SearchSTRBInput(query="nichts"))
 
     assert "Keine Stadtratsbeschlüsse gefunden für: 'nichts'" in result
-    assert "ab Februar 2025" in result
+    assert "seit Januar 2010" in result
+    assert "2025" not in result
 
 
 @respx.mock
@@ -174,6 +181,8 @@ async def test_strb_detail_not_found():
     result = await get_stadtratsbeschluss_detail(GetSTRBDetailInput(beschlussnummer="9999/2025"))
 
     assert "'9999/2025' nicht gefunden" in result
+    assert "seit Januar 2010" in result
+    assert "Februar 2025" not in result
 
 
 @respx.mock
@@ -219,3 +228,230 @@ async def test_new_names_behave_like_old_ones():
     assert "## Stadtratsbeschluss 1203/2025" in await zurich_strb_detail(
         GetSTRBDetailInput(beschlussnummer="1203/2025")
     )
+
+
+# ─── Departement: Kürzel findet beide Schreibweisen ──────────────────────────
+#
+# Das Feld "Federfuhrendes Departement" trägt das Kürzel erst seit Februar
+# 2025. Der Filter suchte vorher die Eingabe als Teilstring: 'SSD' fand nur
+# "Schul- und Sportdepartement (SSD)" und verfehlte alle Beschlüsse davor;
+# 'SD' traf zusätzlich das SSD. Geprüft wird gegen die aufgezeichnete Liste
+# aller Schreibweisen (tests/fixtures/PROVENANCE.md), nicht gegen eine
+# ausgedachte.
+
+# Schreibweisen, die keinem Departement gehören. Kommt eine neue hinzu, die
+# weder hier steht noch von einem Kürzel getroffen wird, schlägt der Test an.
+_OHNE_DEPARTEMENT = {"Allgemeine Verwaltung", "Behörden und Organe"}
+
+
+def _ilike(name: str, wert: str) -> bool:
+    """Was `"Feld" ILIKE '%name%'` für einen Wert ergibt."""
+    return name.casefold() in wert.casefold()
+
+
+def _getroffen(eingabe: str, schreibweisen: list[dict]) -> list[dict]:
+    namen = _departement_namen(eingabe)
+    return [s for s in schreibweisen if any(_ilike(n, s["departement"]) for n in namen)]
+
+
+def _nicht_zugeordnet(schreibweisen: list[dict]) -> list[str]:
+    return [
+        s["departement"]
+        for s in schreibweisen
+        if s["departement"] not in _OHNE_DEPARTEMENT
+        and not any(_getroffen(k, [s]) for k in STRB_DEPARTEMENT_NAMEN)
+    ]
+
+
+def _aufgezeichnete_schreibweisen() -> list[dict]:
+    return fixture_json("ckan_strb_departemente")["records"]
+
+
+def test_ssd_findet_die_beschluesse_vor_februar_2025():
+    schreibweisen = _aufgezeichnete_schreibweisen()
+
+    neu = _getroffen("SSD", schreibweisen)
+    alt = [s for s in schreibweisen if _ilike("SSD", s["departement"])]
+
+    # Der alte Filter: nur die Schreibweise mit Kürzel, nichts vor 2025.
+    assert alt
+    assert min(s["von"] for s in alt) >= "2025-02-26"
+    # Der neue: dieselbe plus die ohne Kürzel, zurück bis 2010.
+    assert {s["departement"] for s in alt} < {s["departement"] for s in neu}
+    assert min(s["von"] for s in neu) < "2011-01-01"
+    assert sum(s["n"] for s in neu) > 5 * sum(s["n"] for s in alt)
+
+
+@pytest.mark.parametrize("kuerzel", sorted(STRB_DEPARTEMENT_NAMEN))
+def test_jedes_kuerzel_trifft_seine_schreibweise_mit_kuerzel(kuerzel):
+    name = STRB_DEPARTEMENT_NAMEN[kuerzel][0]
+    getroffen = {s["departement"] for s in _getroffen(kuerzel, _aufgezeichnete_schreibweisen())}
+
+    assert f"{name} ({kuerzel})" in getroffen
+    # Der Rechtskonsulent steht erst seit 2025 im Datensatz, nur mit Kürzel.
+    if kuerzel != "RK":
+        assert name in getroffen
+
+
+def test_sd_trifft_das_schul_und_sportdepartement_nicht_mehr():
+    schreibweisen = _aufgezeichnete_schreibweisen()
+
+    alt = {s["departement"] for s in schreibweisen if _ilike("SD", s["departement"])}
+    neu = {s["departement"] for s in _getroffen("SD", schreibweisen)}
+
+    assert "Schul- und Sportdepartement (SSD)" in alt
+    assert not any("Schul- und Sport" in d for d in neu)
+    assert "Sozialdepartement" in neu
+
+
+def test_jede_aufgezeichnete_schreibweise_ist_zugeordnet():
+    assert _nicht_zugeordnet(_aufgezeichnete_schreibweisen()) == []
+
+
+@pytest.mark.parametrize(
+    "eingabe",
+    [
+        "SSD",
+        "ssd",
+        " SSD ",
+        "Schul- und Sportdepartement",
+        "Schul- und Sportdepartement (SSD)",
+        "schul- und sportdepartement (ssd)",
+    ],
+)
+def test_kuerzel_und_bezeichnung_loesen_gleich_auf(eingabe):
+    assert _departement_namen(eingabe) == ("Schul- und Sportdepartement",)
+
+
+@pytest.mark.parametrize("eingabe", ["Schul", "SDSV", "Allgemeine Verwaltung"])
+def test_andere_eingaben_bleiben_teilname(eingabe):
+    assert _departement_namen(eingabe) == (eingabe,)
+
+
+def test_where_clause_sucht_den_namen_statt_des_kuerzels():
+    assert _strb_where_clause(departement="SSD") == (
+        "\"Federfuhrendes Departement\" ILIKE '%Schul- und Sportdepartement%'"
+    )
+
+
+def test_where_clause_klammert_mehrere_namen_vor_dem_and():
+    where = _strb_where_clause(departement="HBD", datum_von="2020-01-01")
+
+    assert where == (
+        "(\"Federfuhrendes Departement\" ILIKE '%Hochbaudepartement%' "
+        "OR \"Federfuhrendes Departement\" ILIKE '%Amt für Städtebau%') "
+        "AND \"Beschlussdatum\" >= '2020-01-01'"
+    )
+
+
+# ─── Signiert-Dubletten ──────────────────────────────────────────────────────
+
+
+@respx.mock
+async def test_daten_und_count_query_blenden_signiert_dubletten_aus():
+    route = respx.get(_SQL).mock(side_effect=_sql_side_effect([_REC], total=1))
+
+    await zurich_strb_by_department(BeschluesseDepartementInput(departement="HBD"))
+
+    where = _strb_where_clause(departement="HBD")
+    sqls = [dict(call.request.url.params)["sql"] for call in route.calls]
+    assert len(sqls) == 2
+    assert sum("COUNT(*)" in sql for sql in sqls) == 1
+    # Beide Abfragen dieselbe Bedingung — sonst meldet die Gesamtzahl die
+    # Dubletten mit, die die Liste nicht zeigt. Und der Filter geklammert,
+    # damit sein OR die Ausblendung nicht aushebelt.
+    for sql in sqls:
+        assert f"WHERE ({where}) AND {_OHNE_SIGNIERT_DUBLETTE}" in sql
+
+
+@pytest.mark.parametrize("reihenfolge", ["aufgezeichnet", "umgekehrt"])
+@respx.mock
+async def test_detail_waehlt_die_zeile_ohne_signiert_praefix(reihenfolge):
+    """Die Reihenfolge der Zeilen ist nicht zugesichert (CKAN meldet kein
+    `sort`); aufgezeichnet kam die Zeile ohne Präfix zuerst. Beide Zweige."""
+    detail = fixture_json("ckan_strb_detail_zwilling")
+    records = detail["records"]
+    if reihenfolge == "umgekehrt":
+        records = records[::-1]
+    route = respx.get(_SEARCH).mock(return_value=_ckan({**detail, "records": records}))
+    ohne_praefix = next(r for r in records if not r["Titel"].startswith("STRB signiert"))
+
+    result = await zurich_strb_detail(
+        GetSTRBDetailInput(beschlussnummer=ohne_praefix["Beschlussnummer"])
+    )
+
+    assert int(dict(route.calls[0].request.url.params)["limit"]) >= len(records)
+    assert f"**Titel:** {ohne_praefix['Titel']}" in result
+    assert "STRB signiert" not in result
+
+
+@respx.mock
+async def test_detail_zeigt_signierten_beschluss_ohne_zwilling():
+    signiert = {**_REC, "Titel": "STRB signiert - Tagesschule 2025 Ausbau"}
+    respx.get(_SEARCH).mock(return_value=_ckan({"records": [signiert]}))
+
+    result = await zurich_strb_detail(GetSTRBDetailInput(beschlussnummer="1203/2025"))
+
+    assert "**Titel:** STRB signiert - Tagesschule 2025 Ausbau" in result
+
+
+# ─── Live: Drift-Alarme gegen die Quelle ─────────────────────────────────────
+
+
+@pytest.mark.live
+async def test_live_platzhalter_in_der_eingabe_gelten_woertlich():
+    """Ein `_` in der Suche ist ein Unterstrich, kein beliebiges Zeichen.
+
+    Als Platzhalter träfe er jeden Titel (13 920 Beschlüsse), wörtlich nur die
+    wenigen mit Unterstrich. Zugleich der Beleg, dass die Quelle die
+    Maskierung ohne ESCAPE-Klausel annimmt — mit ihr kam 403.
+    """
+    result = await zurich_strb_search(SearchSTRBInput(query="_", limit=100, format="json"))
+
+    payload = json.loads(result)
+    assert 0 < payload["total"] < 1000
+    assert all("_" in b["titel"] for b in payload["beschluesse"])
+
+
+@pytest.mark.live
+async def test_live_ssd_findet_beschluesse_vor_2025():
+    result = await zurich_strb_by_department(
+        BeschluesseDepartementInput(departement="SSD", datum_bis="2024-12-31", format="json")
+    )
+
+    payload = json.loads(result)
+    assert payload["total"] > 0
+    assert all("Schul- und Sportdepartement" in b["departement"] for b in payload["beschluesse"])
+
+
+@pytest.mark.live
+async def test_live_signiert_dublette_wird_ausgeblendet():
+    # Positivkontrolle: Die Quelle führt den Beschluss noch doppelt. Fällt
+    # sie, hat die Quelle bereinigt — dann prüft der Rest nichts mehr.
+    roh = await ckan_request(
+        "datastore_search_sql",
+        {
+            "sql": f'SELECT COUNT(*) AS n FROM "{STRB_RESOURCE_ID}" '
+            "WHERE \"Beschlussnummer\" = '3803/2026'"
+        },
+    )
+    assert int(roh["records"][0]["n"]) == 2
+
+    result = await zurich_strb_search(SearchSTRBInput(query="Ahu Sommer-Koeken", format="json"))
+
+    payload = json.loads(result)
+    assert payload["total"] == 1
+    assert not payload["beschluesse"][0]["titel"].startswith("STRB signiert")
+
+
+@pytest.mark.live
+async def test_live_jede_departement_schreibweise_ist_zugeordnet():
+    result = await ckan_request(
+        "datastore_search_sql",
+        {
+            "sql": 'SELECT "Federfuhrendes Departement" AS departement, COUNT(*) AS n '
+            f'FROM "{STRB_RESOURCE_ID}" GROUP BY 1'
+        },
+    )
+
+    assert _nicht_zugeordnet(result["records"]) == []

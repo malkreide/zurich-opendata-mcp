@@ -10,7 +10,7 @@
     "is_organization": false,
     "name": "arbeit-und-erwerb",
     "num_followers": 0,
-    "package_count": 41,
+    "package_count": 37,
     "state": "active",
     "title": "Arbeit und Erwerb",
     "type": "group"
@@ -26,7 +26,7 @@
     "is_organization": false,
     "name": "basiskarten",
     "num_followers": 0,
-    "package_count": 138,
+    "package_count": 96,
     "state": "active",
     "title": "Basis­karten",
     "type": "group"
@@ -42,7 +42,7 @@
     "is_organization": false,
     "name": "bauen-und-wohnen",
     "num_followers": 0,
-    "package_count": 196,
+    "package_count": 157,
     "state": "active",
     "title": "Bauen und Wohnen",
     "type": "group"
@@ -58,7 +58,7 @@
     "is_organization": false,
     "name": "bevolkerung",
     "num_followers": 0,
-    "package_count": 222,
+    "package_count": 208,
     "state": "active",
     "title": "Bevölk­erung",
     "type": "group"
@@ -90,7 +90,7 @@
     "is_organization": false,
     "name": "energie",
     "num_followers": 0,
-    "package_count": 40,
+    "package_count": 33,
     "state": "active",
     "title": "Energie",
     "type": "group"
@@ -138,7 +138,7 @@
     "is_organization": false,
     "name": "gesundheit",
     "num_followers": 0,
-    "package_count": 40,
+    "package_count": 39,
     "state": "active",
     "title": "Ge­sund­heit",
     "type": "group"
@@ -186,7 +186,7 @@
     "is_organization": false,
     "name": "mobilitat",
     "num_followers": 0,
-    "package_count": 127,
+    "package_count": 93,
     "state": "active",
     "title": "Mobilität",
     "type": "group"
@@ -298,7 +298,7 @@
     "is_organization": false,
     "name": "umwelt",
     "num_followers": 0,
-    "package_count": 280,
+    "package_count": 143,
     "state": "active",
     "title": "Umwelt",
     "type": "group"
@@ -314,7 +314,7 @@
     "is_organization": false,
     "name": "verwaltung",
     "num_followers": 0,
-    "package_count": 137,
+    "package_count": 133,
     "state": "active",
     "title": "Ver­walt­ung",
     "type": "group"
@@ -330,7 +330,7 @@
     "is_organization": false,
     "name": "volkswirtschaft",
     "num_followers": 0,
-    "package_count": 61,
+    "package_count": 40,
     "state": "active",
     "title": "​​Volks​­wirt​­schaft",
     "type": "group"
