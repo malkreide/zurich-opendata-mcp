@@ -94,6 +94,7 @@ for the `main` branch:
   - `check (3.13)`
   - `Fresh-resolve install smoke (3.11)`
   - `Fresh-resolve install smoke (3.13)`
+  - `audit`
 
   `check` runs `uv run ruff check`, `uv run mypy`, `uv run pytest` and the
   version-sync check. It is guarded to `pull_request`, because it installs via
@@ -113,11 +114,18 @@ for the `main` branch:
   package that cannot be installed. Note the gate does not block its own
   remedy: a PR that fixes the range makes the job pass on that PR.
 
-  One further job is produced but deliberately **not** required:
+  `audit` runs `pip-audit` against the locked environment. It carries the
+  same accepted cost as the smoke job, for the same reason: a fresh advisory,
+  even in a transitive dependency, turns every open PR red until it is fixed,
+  and the PR that lifts the vulnerable version passes on itself. It also runs
+  weekly, since advisories are published on someone else's timetable.
 
-  - `audit` — `pip-audit`; `continue-on-error: true` by design, so a fresh
-    advisory in a transitive dependency alarms without blocking unrelated
-    work. Also runs weekly, for the same reason as the smoke job.
+  This document listed `audit` as deliberately **not** required until
+  2026-12-13, relying on `continue-on-error: true` on the job. That flag
+  cannot keep a required context from blocking — GitHub judges the job's
+  conclusion, which stays `failure` — and the branch protection lists
+  `audit`. What the flag did do was report the weekly workflow run
+  as `success` while `audit` inside it had failed. It has been removed.
 - **Require linear history** (no merge commits introduced by force).
 - **Do not allow bypassing the above settings** — apply the rules to
   administrators as well. No actor should be able to merge around the

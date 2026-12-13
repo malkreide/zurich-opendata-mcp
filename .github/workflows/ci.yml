@@ -141,16 +141,24 @@ jobs:
 
   audit:
     runs-on: ubuntu-latest
-    # Alarm, don't block: a fresh advisory in a transitive dependency should
-    # show up red here without blocking every unrelated PR (the `check`
-    # matrix stays the required gate). Tighten to blocking once a clean
-    # baseline has held for a while.
+    # A required check. The branch protection of `main` lists `audit` among
+    # its six required contexts (read 2026-12-13 from `GET repos/{owner}/
+    # {repo}/branches/main`, field `protection.required_status_checks`).
+    # A fresh advisory therefore blocks every open PR until it is fixed. It
+    # does not block its own remedy: the PR that lifts the vulnerable version
+    # passes `audit` on itself (PR #137 did).
+    #
+    # No `continue-on-error`. It used to sit here to keep this job from
+    # blocking, and it cannot: a required context is judged on the job's
+    # own conclusion, which stays `failure` (PR #136, which touched no
+    # dependency, sat at `blocked` with nothing red but `audit`). The flag only sets the
+    # *workflow run* to `success` — so the weekly run of 2026-12-07 reported
+    # green while `audit` had found nine advisories. A red run is now red.
     #
     # Deliberately left to run on the weekly schedule too (no `if:` guard, in
     # contrast to `check`). Like a broken dependency range, an advisory is
     # published by someone else on their own timetable, so tying the only
     # check for it to PR activity is the same mistake in a different place.
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
