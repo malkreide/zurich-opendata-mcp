@@ -1,0 +1,55 @@
+{
+  "parameter": {
+    "departement": "SSD",
+    "datum_von": "2026-11-01",
+    "datum_bis": "2026-11-30"
+  },
+  "limit": 5,
+  "sql": "SELECT \"Titel\", \"Beschlussnummer\", \"Beschlussdatum\", \"Federfuhrendes Departement\", \"Link\" FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE (\"Federfuhrendes Departement\" ILIKE '%Schul- und Sportdepartement%' AND \"Beschlussdatum\" >= '2026-11-01' AND \"Beschlussdatum\" <= '2026-11-30') AND NOT (\"Titel\" ILIKE 'STRB signiert%' AND EXISTS (SELECT 1 FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" AS zwilling WHERE zwilling.\"Beschlussnummer\" = \"35c97bec-f8de-4521-814e-704dc98f71a2\".\"Beschlussnummer\" AND zwilling.\"Titel\" NOT ILIKE 'STRB signiert%')) ORDER BY \"Beschlussdatum\" DESC, \"_id\" DESC LIMIT 5",
+  "status": 200,
+  "body": {
+    "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+    "success": true,
+    "result": {
+      "sql": "SELECT \"Titel\", \"Beschlussnummer\", \"Beschlussdatum\", \"Federfuhrendes Departement\", \"Link\" FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE (\"Federfuhrendes Departement\" ILIKE '%Schul- und Sportdepartement%' AND \"Beschlussdatum\" >= '2026-11-01' AND \"Beschlussdatum\" <= '2026-11-30') AND NOT (\"Titel\" ILIKE 'STRB signiert%' AND EXISTS (SELECT 1 FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" AS zwilling WHERE zwilling.\"Beschlussnummer\" = \"35c97bec-f8de-4521-814e-704dc98f71a2\".\"Beschlussnummer\" AND zwilling.\"Titel\" NOT ILIKE 'STRB signiert%')) ORDER BY \"Beschlussdatum\" DESC, \"_id\" DESC LIMIT 5",
+      "records": [
+        {
+          "Titel": "Schriftliche Anfrage von Përparim Avdili, Sabine Koch und Marita Verbali betreffend Gewalt- und Krisensituationen an Schulen, Anzahl Gewaltvorfälle an den Volksschulen, Entwicklung der gemeldeten Vorfälle, Schulkreise mit den stärksten Zu- und Abnahmen, Erfassung der Vorfälle, Meldewege und Kontrollmechanismen für eine einheitliche und vergleichbare Erfassung, Präventions- und Interventionsmassnahmen der Kreisschulbehörden sowie möglicher Handlungsbedarf",
+          "Beschlussnummer": "4118/2026",
+          "Beschlussdatum": "2026-11-18",
+          "Federfuhrendes Departement": "Schul- und Sportdepartement (SSD)",
+          "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/11/stzh-strb-2026-4118.html"
+        },
+        {
+          "Titel": "Motion der SP-, FDP- und Grüne-Fraktionen betreffend Verordnung über die Betreuungsangebote der Volksschule unter Berücksichtigung der Blockzeiten der Tagesschule am Nachmittag, einer bedarfsgerechten Abendbetreu-ung und tragbaren Tarifen, Bericht und Abschreibung",
+          "Beschlussnummer": "3998/2026",
+          "Beschlussdatum": "2026-11-11",
+          "Federfuhrendes Departement": "Schul- und Sportdepartement (SSD)",
+          "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/11/stzh-strb-2026-3998.html"
+        }
+      ],
+      "fields": [
+        {
+          "id": "Titel",
+          "type": "text"
+        },
+        {
+          "id": "Beschlussnummer",
+          "type": "text"
+        },
+        {
+          "id": "Beschlussdatum",
+          "type": "text"
+        },
+        {
+          "id": "Federfuhrendes Departement",
+          "type": "text"
+        },
+        {
+          "id": "Link",
+          "type": "text"
+        }
+      ]
+    }
+  }
+}

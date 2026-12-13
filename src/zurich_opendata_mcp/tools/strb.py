@@ -40,19 +40,27 @@ def _sql_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("'", "''").replace("%", "\\%").replace("_", "\\_")
 
 
-def _departement_namen(departement: str) -> tuple[str, ...]:
-    """Löst ein Kürzel oder eine Departementsbezeichnung auf alle Formen auf.
+def _departement_kuerzel(departement: str) -> str | None:
+    """Gibt das Kürzel zurück, wenn die Eingabe ein Departement benennt.
 
     'SSD', 'ssd', 'Schul- und Sportdepartement' und
-    'Schul- und Sportdepartement (SSD)' ergeben dieselben Namen. Alles andere
-    bleibt Teilname und wird unverändert gesucht.
+    'Schul- und Sportdepartement (SSD)' ergeben 'SSD'. Alles andere ergibt None.
     """
     eingabe = departement.strip().casefold()
     for kuerzel, namen in STRB_DEPARTEMENT_NAMEN.items():
         bezeichnungen = (kuerzel, namen[0], f"{namen[0]} ({kuerzel})")
         if eingabe in (b.casefold() for b in bezeichnungen):
-            return namen
-    return (departement,)
+            return kuerzel
+    return None
+
+
+def _departement_namen(departement: str) -> tuple[str, ...]:
+    """Löst ein Kürzel oder eine Departementsbezeichnung auf alle Formen auf.
+
+    Was kein Departement benennt, bleibt Teilname und wird unverändert gesucht.
+    """
+    kuerzel = _departement_kuerzel(departement)
+    return STRB_DEPARTEMENT_NAMEN[kuerzel] if kuerzel else (departement,)
 
 
 def _strb_where_clause(
@@ -99,18 +107,35 @@ def _ist_signiert_dublette(rec: dict) -> bool:
     return str(rec.get("Titel", "")).casefold().startswith("strb signiert")
 
 
-async def _strb_query(where: str, limit: int) -> tuple[list[dict], int]:
-    """Führt Daten- und Count-Query aus und gibt (records, total) zurück."""
+def _strb_sql(where: str, limit: int) -> tuple[str, str]:
+    """Baut Daten- und Count-Query, wie sie an CKAN gehen.
+
+    Eine eigene Funktion, damit `scripts/record_fixtures.py` genau diese SQL
+    aufzeichnet und ein Test die Aufzeichnung gegen sie prüfen kann.
+
+    Sortiert wird nach Datum und innerhalb eines Tages nach `_id`, neueste
+    Zeile zuerst. Ohne zweiten Schlüssel ist die Reihenfolge gleichdatierter
+    Zeilen nicht festgelegt, und der Stadtrat beschliesst an einem Tag bis zu
+    61 Geschäfte (gemessen am 13.12.2026). Ein LIMIT schneidet dann an einer
+    beliebigen Stelle innerhalb des Tages ab, und zwei gleiche Aufrufe können
+    verschiedene Beschlüsse zeigen.
+    """
     where = f"({where}) AND {_OHNE_SIGNIERT_DUBLETTE}"
     sql_data = (
         f'SELECT "Titel", "Beschlussnummer", "Beschlussdatum", '
         f'"Federfuhrendes Departement", "Link" '
         f'FROM "{STRB_RESOURCE_ID}" '
         f"WHERE {where} "
-        f'ORDER BY "Beschlussdatum" DESC '
+        f'ORDER BY "Beschlussdatum" DESC, "_id" DESC '
         f"LIMIT {limit}"
     )
     sql_count = f'SELECT COUNT(*) AS cnt FROM "{STRB_RESOURCE_ID}" WHERE {where}'
+    return sql_data, sql_count
+
+
+async def _strb_query(where: str, limit: int) -> tuple[list[dict], int]:
+    """Führt Daten- und Count-Query aus und gibt (records, total) zurück."""
+    sql_data, sql_count = _strb_sql(where, limit)
     result_data, result_count = await asyncio.gather(
         ckan_request("datastore_search_sql", {"sql": sql_data}),
         ckan_request("datastore_search_sql", {"sql": sql_count}),
@@ -148,6 +173,18 @@ def _format_strb_markdown(records: list[dict], total: int, titel: str) -> str:
         lines.append(f"- **Link:** {r['link']}")
         lines.append("")
     return "\n".join(lines)
+
+
+# Leertreffer tragen einen nächsten Schritt statt einer Deutung (Skill
+# mcp-data-fidelity, Regeln 3 und 4): Ein leeres Ergebnis kann heissen, dass es
+# den Beschluss nicht gibt, oder dass falsch gefragt wurde. Ein Satz, der die
+# Leere erklärt («nicht öffentlich», «vor 2010»), gibt dem Modell eine fertige
+# Ausrede und keinen Anlass nachzufassen.
+_ARCHIV = "Das Archiv enthält öffentliche Beschlüsse seit Januar 2010."
+
+
+def _naechste_schritte(schritte: list[str]) -> str:
+    return "Nächste Schritte:\n" + "\n".join(f"- {s}" for s in schritte)
 
 
 class SearchSTRBInput(BaseModel):
@@ -242,6 +279,23 @@ async def zurich_strb_search(params: SearchSTRBInput) -> str:
         records, total = await _strb_query(where, params.limit)
 
         if not records:
+            schritte = [
+                "Gesucht wird nur im Titel, als Teilstring. Einen kürzeren Wortstamm "
+                "versuchen: 'Schulhaus' findet 'Schulhausneubau', aber nicht "
+                "'Schulhäuser'; 'Schulh' findet beide."
+            ]
+            if params.departement and _departement_kuerzel(params.departement):
+                schritte.append(
+                    "Den Departementsfilter weglassen; federführend kann ein anderes "
+                    "Departement sein."
+                )
+            elif params.departement:
+                schritte.append(
+                    "Statt des Teilnamens ein Kürzel verwenden, z.B. 'SSD'; ein Kürzel "
+                    "findet beide Schreibweisen des Departements. Oder den Filter weglassen."
+                )
+            if params.datum_von or params.datum_bis:
+                schritte.append("Den Zeitraum erweitern oder weglassen.")
             return (
                 f"Keine Stadtratsbeschlüsse gefunden für: '{params.query}'"
                 + (f", Departement: '{params.departement}'" if params.departement else "")
@@ -250,7 +304,10 @@ async def zurich_strb_search(params: SearchSTRBInput) -> str:
                     if params.datum_von or params.datum_bis
                     else ""
                 )
-                + "\n\nHinweis: Das Archiv enthält öffentliche Beschlüsse seit Januar 2010."
+                + "\n\n"
+                + _naechste_schritte(schritte)
+                + "\n\nErst wenn auch das nichts findet, führt das Archiv keinen solchen "
+                "Beschluss; die Lücke nicht mit einem vermuteten Beschluss füllen. " + _ARCHIV
             )
 
         if params.format == "json":
@@ -376,9 +433,18 @@ async def zurich_strb_by_department(params: BeschluesseDepartementInput) -> str:
         records, total = await _strb_query(where, params.limit)
 
         if not records:
+            zeitraum = ""
+            schritte = []
+            if params.datum_von or params.datum_bis:
+                zeitraum = f" im Zeitraum {params.datum_von or '?'} – {params.datum_bis or '?'}"
+                schritte.append("Den Zeitraum erweitern oder weglassen.")
+            schritte.append(
+                "Ein Kürzel aus dieser Liste verwenden; es findet beide Schreibweisen "
+                "des Departements:\n" + "\n".join(f"  - {d}" for d in STRB_DEPARTEMENTE)
+            )
             return (
-                f"Keine Stadtratsbeschlüsse für Departement '{params.departement}' gefunden.\n\n"
-                f"Verfügbare Departemente:\n" + "\n".join(f"- {d}" for d in STRB_DEPARTEMENTE)
+                f"Keine Stadtratsbeschlüsse für Departement '{params.departement}'"
+                f"{zeitraum} gefunden.\n\n" + _naechste_schritte(schritte) + "\n\n" + _ARCHIV
             )
 
         if params.format == "json":
@@ -478,10 +544,16 @@ async def zurich_strb_detail(params: GetSTRBDetailInput) -> str:
         if not records:
             return (
                 f"Stadtratsbeschluss '{params.beschlussnummer}' nicht gefunden.\n\n"
-                f"Mögliche Gründe:\n"
-                f"- Das Archiv enthält öffentliche Beschlüsse seit Januar 2010\n"
-                f"- Format prüfen: NNNN/JJJJ (z.B. '1203/2025')\n"
-                f"- Nicht-öffentliche Beschlüsse sind nicht im Datensatz enthalten"
+                + _naechste_schritte(
+                    [
+                        "Die Nummer prüfen: NNNN/JJJJ ohne führende Nullen, z.B. "
+                        "'472/2026' statt '0472/2026'.",
+                        "Den Beschluss mit `zurich_strb_search` über ein Stichwort aus "
+                        "dem Titel suchen; die Nummer selbst ist dort nicht durchsuchbar.",
+                    ]
+                )
+                + "\n\nAus diesem einen Leertreffer nicht schliessen, der Beschluss "
+                "existiere nicht oder sei nicht öffentlich. " + _ARCHIV
             )
 
         rec = next((r for r in records if not _ist_signiert_dublette(r)), records[0])
