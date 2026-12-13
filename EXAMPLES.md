@@ -1,6 +1,6 @@
 # Use Cases & Examples — zurich-opendata-mcp
 
-Praxisnahe Anfragen nach Zielgruppe an die Open Data der Stadt Zürich (900+ Datensätze, Geodaten, Echtzeit-Umwelt- und Mobilitätsdaten, Gemeinderat, Stadtratsbeschlüsse, Tourismus). **Kein API-Key erforderlich** — alle Daten sind unter CC0 offen zugänglich (6 öffentliche APIs).
+Praxisnahe Anfragen nach Zielgruppe an die Open Data der Stadt Zürich (rund 700 Datensätze, Geodaten, Echtzeit-Umwelt- und Mobilitätsdaten, Gemeinderat, Stadtratsbeschlüsse, Tourismus). **Kein API-Key erforderlich** — alle Daten sind unter CC0 offen zugänglich (6 öffentliche APIs).
 
 ## 🏫 Bildung & Schule
 

@@ -69,7 +69,7 @@ async def zurich_search_datasets(
     """Durchsucht den Open-Data-Katalog der Stadt Zürich nach Datensätzen.
 
     Nutzt die CKAN-Suchmaschine (Solr) für Volltextsuche über Titel,
-    Beschreibung, Tags und Metadaten aller 900+ Datensätze.
+    Beschreibung, Tags und Metadaten aller Datensätze des Katalogs.
 
     Returns:
         Strukturiertes ``SearchResult`` (JSON, IDs maschinenlesbar zum
