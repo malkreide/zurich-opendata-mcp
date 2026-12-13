@@ -1,0 +1,17 @@
+{
+  "sql": "SELECT COUNT(*) AS cnt FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE \"Federfuhrendes Departement\" ILIKE '%Stadtkanzlei%' AND \"Beschlussdatum\" >= '2026-10-21' AND \"Beschlussdatum\" <= '2026-10-21'",
+  "result": {
+    "sql": "SELECT COUNT(*) AS cnt FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE \"Federfuhrendes Departement\" ILIKE '%Stadtkanzlei%' AND \"Beschlussdatum\" >= '2026-10-21' AND \"Beschlussdatum\" <= '2026-10-21'",
+    "records": [
+      {
+        "cnt": 5
+      }
+    ],
+    "fields": [
+      {
+        "id": "cnt",
+        "type": "int8"
+      }
+    ]
+  }
+}

@@ -27,6 +27,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`zurich_strb_search` und `zurich_strb_by_department` antworten wieder.**
+  Beide Tools meldeten bei jedem Aufruf «Zugriff verweigert». CKAN lehnt
+  jede Abfrage mit `ILIKE … ESCAPE '!'` mit HTTP 403 ab: «Not authorized to
+  call function pg_catalog.like_escape» (gemessen 2026-12-13; seit wann, ist
+  nicht bekannt — 0.5.0 hielt nur fest, dass eine Backslash-Klausel mit 409
+  scheiterte). Die Wildcards `%`
+  und `_` werden jetzt mit dem Standard-Escape-Zeichen von PostgreSQL, dem
+  Backslash, maskiert, das keine Klausel braucht. Der Schutz aus rerun §2.3
+  bleibt: `'%100\%%'` trifft einen Titel, unmaskiert wären es 32. Kein
+  Live-Test fuhr diese Tools; `tests/test_strb.py` hat jetzt drei.
+
+- **Ein Departement-Kürzel findet das ganze Departement.** Gefiltert wurde
+  mit dem Kürzel als Teilstring. Die Quelle schreibt dasselbe Departement
+  aber mit und ohne Klammerzusatz, und die Form ohne ist die Mehrheit:
+  `SSD` traf 64 von 585 Zeilen. Dazu Kollisionen, weil ILIKE die Gross- und
+  Kleinschreibung ignoriert: `SD` traf 3725 Zeilen, davon 109 beim
+  Sozialdepartement, den Rest bei «Sicherheit-sd-epartement»,
+  «Entsorgung-sd-epartement» und «(SSD)»; `SID` traf das
+  Präsidialdepartement, `RK` die
+  Verkehrsbetriebe, `SKZ` zwei GEVER-Zeilen. Kürzel und Namen (auch
+  «Name (KÜRZEL)») werden jetzt auf den Namen abgebildet, und gefiltert wird
+  darauf; `SSD` liefert 584 Beschlüsse. Andere Eingaben bleiben eine
+  Teilstring-Suche. `config.STRB_DEPARTEMENTE` ist jetzt eine Zuordnung
+  Kürzel → Name, mit Drift-Wache gegen die aufgezeichnete Verteilung.
+  `zurich_strb_by_department` nennt im Titel und im JSON
+  (`departement_name`), worauf gefiltert wurde.
+
+- **Jeder Stadtratsbeschluss erscheint und zählt einmal.** Seit dem
+  2026-05-13 führt die Quelle 67 Beschlüsse doppelt, die zweite Zeile mit
+  vorangestelltem «STRB signiert - » — und in vier Fällen in anderer
+  Schreibweise («signiert- », «signiert: », «Signiert: »), weshalb nach
+  Beschlussnummer dedupliziert wird und nicht nach Titelmuster. Die Suche
+  nimmt je Nummer die Zeile ohne Präfix (`DISTINCT ON`), die Zählung
+  `COUNT(DISTINCT "Beschlussnummer")`. `zurich_strb_detail` geht über
+  dieselbe Abfrage und liefert dadurch ebenfalls die Zeile ohne Präfix.
+  Gleich datierte Beschlüsse sind jetzt stabil sortiert.
+
+- **Die Archivangabe stimmt: seit dem 4. Januar 2010, nicht «ab Februar
+  2025».** Die Quelle führt 13'920 Beschlüsse in 13'987 Zeilen von
+  2010-01-04 bis 2026-12-02. Ein Modell, dem «vor Februar 2025 gibt es
+  nichts» gesagt wurde, fragte 15 Jahre gar nicht erst ab. Korrigiert in den
+  drei Tool-Beschreibungen, den Leermengen-Hinweisen und `EXAMPLES.md`. Die
+  Leermengen-Hinweise nennen jetzt einen nächsten Schritt statt einer
+  Erklärung.
+
+  Aufgezeichnete Antworten der Quelle samt gesendeter SQL liegen unter
+  `tests/fixtures/strb/` (neu: `scripts/record_strb_fixtures.py`).
+
 - **Die Zahl der Katalog-Datensätze stimmt wieder: rund 700 statt «900+».**
   Am 2026-12-13 meldete `package_search` 697 Datensätze, `package_list` 872
   Einträge. Die Differenz von 175 ist einzeln nachgeprüft (`package_show`):

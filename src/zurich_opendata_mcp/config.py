@@ -148,19 +148,27 @@ AIR_PARAMETERS = ["NO", "NO2", "NOx", "O3", "PM10", "PM2.5"]
 # Stadtratsbeschlüsse (STRB)
 STRB_RESOURCE_ID = "35c97bec-f8de-4521-814e-704dc98f71a2"
 
-STRB_DEPARTEMENTE = [
-    "Departement der Industriellen Betriebe (DIB)",
-    "Finanzdepartement (FD)",
-    "Gesundheits- und Umweltdepartement (GUD)",
-    "Hochbaudepartement (HBD)",
-    "Präsidialdepartement (PRD)",
-    "Rechtskonsulent (RK)",
-    "Schul- und Sportdepartement (SSD)",
-    "Sicherheitsdepartement (SID)",
-    "Sozialdepartement (SD)",
-    "Stadtkanzlei (SKZ)",
-    "Tiefbau- und Entsorgungsdepartement (TED)",
-]
+# Kürzel → Name des Departements, wie ihn die Spalte «Federfuhrendes
+# Departement» führt. Gefiltert wird auf den NAMEN, nicht auf das Kürzel:
+# Die Quelle schreibt dasselbe Departement mit und ohne Klammerzusatz, und die
+# Form ohne ist die Mehrheit (am 2026-12-13 für das SSD 519 Zeilen ohne,
+# 64 mit Kürzel). Dazu kollidiert ein Kürzel als ILIKE-Teilstring: '%SD%'
+# trifft auch «Sicherheit-sd-epartement» und «Entsorgung-sd-epartement»,
+# '%SID%' trifft «Prä-sid-ialdepartement». Gemessene Verteilung und Abgleich:
+# tests/fixtures/strb/ und tests/test_strb.py.
+STRB_DEPARTEMENTE: dict[str, str] = {
+    "DIB": "Departement der Industriellen Betriebe",
+    "FD": "Finanzdepartement",
+    "GUD": "Gesundheits- und Umweltdepartement",
+    "HBD": "Hochbaudepartement",
+    "PRD": "Präsidialdepartement",
+    "RK": "Rechtskonsulent",
+    "SSD": "Schul- und Sportdepartement",
+    "SID": "Sicherheitsdepartement",
+    "SD": "Sozialdepartement",
+    "SKZ": "Stadtkanzlei",
+    "TED": "Tiefbau- und Entsorgungsdepartement",
+}
 
 # Literal aliases for Pydantic input models. Keep in sync with the runtime
 # lists/dicts above — a drift test in tests/test_server.py asserts equality.

@@ -42,7 +42,7 @@ Warum nützlich: Öffentliche Spielplätze und Beratungs-Treffpunkte als verorte
 **API-Key nötig:** Nein
 → `zurich_strb_search(query="Volksschule", datum_von="2025-01-01", datum_bis="2025-12-31")`
 → `zurich_strb_by_department(departement="SSD", datum_von="2025-01-01")`
-Warum nützlich: Volltextsuche in den öffentlichen Beschlüssen (ab Feb. 2025) schafft Nachvollziehbarkeit politischer Entscheide — etwa alle Beschlüsse des Schul- und Sportdepartements.
+Warum nützlich: Die Titelsuche in den öffentlichen Beschlüssen (seit Januar 2010) schafft Nachvollziehbarkeit politischer Entscheide — etwa alle Beschlüsse des Schul- und Sportdepartements. Das Kürzel `SSD` findet dabei beide Schreibweisen der Quelle, mit und ohne Klammerzusatz.
 
 **«Welche parlamentarischen Vorstösse zum Thema Schule gibt es, und welche Ratsmitglieder sitzen für die SP im Rat?»**
 **API-Key nötig:** Nein

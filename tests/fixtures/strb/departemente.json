@@ -1,0 +1,186 @@
+{
+  "sql": "SELECT \"Federfuhrendes Departement\" AS departement, COUNT(*) AS zeilen FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" GROUP BY 1 ORDER BY 1",
+  "result": {
+    "sql": "SELECT \"Federfuhrendes Departement\" AS departement, COUNT(*) AS zeilen FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" GROUP BY 1 ORDER BY 1",
+    "records": [
+      {
+        "departement": "Allgemeine Verwaltung",
+        "zeilen": 961
+      },
+      {
+        "departement": "Allgemeine Verwaltung, Finanzdepartement",
+        "zeilen": 2
+      },
+      {
+        "departement": "Allgemeine Verwaltung, Gesundheits- und Umweltdepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "Allgemeine Verwaltung, Schul- und Sportdepartement",
+        "zeilen": 2
+      },
+      {
+        "departement": "Allgemeine Verwaltung, Sicherheitsdepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "Amt für Städtebau",
+        "zeilen": 2
+      },
+      {
+        "departement": "Behörden und Organe",
+        "zeilen": 1
+      },
+      {
+        "departement": "Departement der Industriellen Betriebe",
+        "zeilen": 1261
+      },
+      {
+        "departement": "Departement der Industriellen Betriebe (DIB)",
+        "zeilen": 147
+      },
+      {
+        "departement": "Finanzdepartement",
+        "zeilen": 1754
+      },
+      {
+        "departement": "Finanzdepartement (FD)",
+        "zeilen": 260
+      },
+      {
+        "departement": "Finanzdepartement (FDV)",
+        "zeilen": 1
+      },
+      {
+        "departement": "Finanzdepartement, Gesundheits- und Umweltdepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "Finanzdepartement, Hochbaudepartement",
+        "zeilen": 2
+      },
+      {
+        "departement": "Finanzdepartement, Präsidialdepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "Finanzdepartement, Sozialdepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "Gesundheits- und Umweltdepartement",
+        "zeilen": 695
+      },
+      {
+        "departement": "Gesundheits- und Umweltdepartement (GUD)",
+        "zeilen": 95
+      },
+      {
+        "departement": "Gesundheits- und Umweltdepartement (GUDSV)",
+        "zeilen": 1
+      },
+      {
+        "departement": "Gesundheits- und Umweltdepartement, Hochbaudepartement",
+        "zeilen": 1
+      },
+      {
+        "departement": "GEVER (SKZ-GEVER)",
+        "zeilen": 2
+      },
+      {
+        "departement": "Hochbaudepartement",
+        "zeilen": 1776
+      },
+      {
+        "departement": "Hochbaudepartement (HBD)",
+        "zeilen": 246
+      },
+      {
+        "departement": "Hochbaudepartement, Präsidialdepartement",
+        "zeilen": 2
+      },
+      {
+        "departement": "Präsidialdepartement",
+        "zeilen": 1226
+      },
+      {
+        "departement": "Präsidialdepartement (PRD)",
+        "zeilen": 166
+      },
+      {
+        "departement": "Präsidialdepartement, Sicherheitsdepartement",
+        "zeilen": 2
+      },
+      {
+        "departement": "Rechtskonsulent (RK)",
+        "zeilen": 14
+      },
+      {
+        "departement": "Schul- und Sportdepartement",
+        "zeilen": 519
+      },
+      {
+        "departement": "Schul- und Sportdepartement (SSD)",
+        "zeilen": 64
+      },
+      {
+        "departement": "Sicherheitsdepartement",
+        "zeilen": 939
+      },
+      {
+        "departement": "Sicherheitsdepartement (SID)",
+        "zeilen": 111
+      },
+      {
+        "departement": "Sozialdepartement",
+        "zeilen": 695
+      },
+      {
+        "departement": "Sozialdepartement (SD)",
+        "zeilen": 108
+      },
+      {
+        "departement": "Sozialdepartement (SDSV)",
+        "zeilen": 1
+      },
+      {
+        "departement": "Stadtkanzlei",
+        "zeilen": 9
+      },
+      {
+        "departement": "Stadtkanzlei (SKZ)",
+        "zeilen": 412
+      },
+      {
+        "departement": "Stadtkanzlei (SKZV)",
+        "zeilen": 4
+      },
+      {
+        "departement": "Tiefbauamt",
+        "zeilen": 1
+      },
+      {
+        "departement": "Tiefbau- und Entsorgungsdepartement",
+        "zeilen": 2209
+      },
+      {
+        "departement": "Tiefbau- und Entsorgungsdepartement (TED)",
+        "zeilen": 290
+      },
+      {
+        "departement": "Verkehrsbetriebe",
+        "zeilen": 1
+      }
+    ],
+    "fields": [
+      {
+        "id": "departement",
+        "type": "text"
+      },
+      {
+        "id": "zeilen",
+        "type": "int8"
+      }
+    ]
+  }
+}

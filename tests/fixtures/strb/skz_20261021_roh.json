@@ -1,0 +1,65 @@
+{
+  "sql": "SELECT \"Titel\", \"Beschlussnummer\", \"Beschlussdatum\", \"Federfuhrendes Departement\", \"Link\" FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE \"Federfuhrendes Departement\" ILIKE '%Stadtkanzlei%' AND \"Beschlussdatum\" >= '2026-10-21' AND \"Beschlussdatum\" <= '2026-10-21' ORDER BY \"Beschlussdatum\" DESC LIMIT 50",
+  "result": {
+    "sql": "SELECT \"Titel\", \"Beschlussnummer\", \"Beschlussdatum\", \"Federfuhrendes Departement\", \"Link\" FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE \"Federfuhrendes Departement\" ILIKE '%Stadtkanzlei%' AND \"Beschlussdatum\" >= '2026-10-21' AND \"Beschlussdatum\" <= '2026-10-21' ORDER BY \"Beschlussdatum\" DESC LIMIT 50",
+    "records": [
+      {
+        "Titel": "STRB Signiert: Stadtkanzlei, Nachrücken von Sandro Gähler (SP) anstelle von Patrick Tscherrig (SP) in den Gemeinderat",
+        "Beschlussnummer": "3606/2026",
+        "Beschlussdatum": "2026-10-21",
+        "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+        "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3606.html"
+      },
+      {
+        "Titel": "Stadtkanzlei, Anordnung Ersatzwahl eines Mitglieds der Kreisschulbehörde Zürichberg für den Rest der Amtsdauer 2026–2030",
+        "Beschlussnummer": "3604/2026",
+        "Beschlussdatum": "2026-10-21",
+        "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+        "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3604.html"
+      },
+      {
+        "Titel": "Stadtkanzlei, Nachrücken von Carolin Hürlimann (GLP) anstelle von Xenia Voellmy (GLP) in den Gemeinderat",
+        "Beschlussnummer": "3605/2026",
+        "Beschlussdatum": "2026-10-21",
+        "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+        "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3605.html"
+      },
+      {
+        "Titel": "STRB signiert: Stadtkanzlei, Nachrücken von Carolin Hürlimann (GLP) anstelle von Xenia Voellmy (GLP) in den Gemeinderat - Kopie",
+        "Beschlussnummer": "3605/2026",
+        "Beschlussdatum": "2026-10-21",
+        "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+        "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3605.html"
+      },
+      {
+        "Titel": "Stadtkanzlei, Nachrücken von Sandro Gähler (SP) anstelle von Patrick Tscherrig (SP) in den Gemeinderat",
+        "Beschlussnummer": "3606/2026",
+        "Beschlussdatum": "2026-10-21",
+        "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+        "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3606.html"
+      }
+    ],
+    "fields": [
+      {
+        "id": "Titel",
+        "type": "text"
+      },
+      {
+        "id": "Beschlussnummer",
+        "type": "text"
+      },
+      {
+        "id": "Beschlussdatum",
+        "type": "text"
+      },
+      {
+        "id": "Federfuhrendes Departement",
+        "type": "text"
+      },
+      {
+        "id": "Link",
+        "type": "text"
+      }
+    ]
+  }
+}

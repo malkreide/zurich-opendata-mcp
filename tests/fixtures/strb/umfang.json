@@ -1,0 +1,32 @@
+{
+  "sql": "SELECT COUNT(*) AS zeilen, COUNT(DISTINCT \"Beschlussnummer\") AS beschluesse, MIN(\"Beschlussdatum\") AS erstes, MAX(\"Beschlussdatum\") AS letztes FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\"",
+  "result": {
+    "sql": "SELECT COUNT(*) AS zeilen, COUNT(DISTINCT \"Beschlussnummer\") AS beschluesse, MIN(\"Beschlussdatum\") AS erstes, MAX(\"Beschlussdatum\") AS letztes FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\"",
+    "records": [
+      {
+        "zeilen": 13987,
+        "beschluesse": 13920,
+        "erstes": "2010-01-04",
+        "letztes": "2026-12-02"
+      }
+    ],
+    "fields": [
+      {
+        "id": "zeilen",
+        "type": "int8"
+      },
+      {
+        "id": "beschluesse",
+        "type": "int8"
+      },
+      {
+        "id": "erstes",
+        "type": "text"
+      },
+      {
+        "id": "letztes",
+        "type": "text"
+      }
+    ]
+  }
+}

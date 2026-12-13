@@ -20,9 +20,12 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 def fixture_json(name: str) -> Any:
     path = FIXTURES / f"{name}.json"
     if not path.is_file():
-        available = sorted(p.stem for p in FIXTURES.glob("*.json"))
+        available = sorted(
+            str(p.relative_to(FIXTURES).with_suffix("")) for p in FIXTURES.rglob("*.json")
+        )
         raise FileNotFoundError(
             f"Keine Fixture {name!r} unter {FIXTURES}. Vorhanden: {available}. "
-            "Neu aufzeichnen mit `python scripts/record_fixtures.py`."
+            "Neu aufzeichnen mit `python scripts/record_fixtures.py` "
+            "(STRB: `scripts/record_strb_fixtures.py`)."
         )
     return json.loads(path.read_text(encoding="utf-8"))

@@ -1,0 +1,14 @@
+{
+  "sql": "SELECT \"Titel\", \"Beschlussnummer\", \"Beschlussdatum\", \"Federfuhrendes Departement\", \"Link\" FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" WHERE \"Federfuhrendes Departement\" ILIKE '%SKZ%' ESCAPE '!' AND \"Beschlussdatum\" >= '2026-10-21' AND \"Beschlussdatum\" <= '2026-10-21' ORDER BY \"Beschlussdatum\" DESC LIMIT 50",
+  "result": {
+    "status": 403,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Authorization Error",
+        "message": "Zugriff verweigert: Not authorized to call function pg_catalog.like_escape"
+      },
+      "success": false
+    }
+  }
+}
