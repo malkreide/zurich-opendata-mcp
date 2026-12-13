@@ -8,10 +8,11 @@ in test_server.py; these cover the HTTP round-trip and rendering for both
 from __future__ import annotations
 
 import httpx
+import pytest
 import respx
 from fixture_data import fixture_json
 
-from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL
+from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL, STRB_RESOURCE_ID
 from zurich_opendata_mcp.tools.datastore import (
     DatastoreQueryInput,
     DatastoreSqlInput,
@@ -210,3 +211,46 @@ async def test_datastore_sql_http_error():
     result = await zurich_datastore_sql(DatastoreSqlInput(sql=f"SELECT * FROM {_AIR}"))
 
     assert "Fehler bei SQL-Abfrage" in result
+
+
+# ─── HTTP 403: CKANs Begründung erreicht das Modell ──────────────────────────
+
+
+@respx.mock
+async def test_sql_refused_by_ckan_reports_its_reason():
+    """Die aufgezeichnete 403-Absage (tests/fixtures/ckan_strb_filter_mit_escape.json)
+    über das SQL-Tool: Das Modell erfährt, welche Funktion CKAN verweigert,
+    und kann die Abfrage umschreiben, statt «Zugriff verweigert.» zu lesen."""
+    recorded = fixture_json("ckan_strb_filter_mit_escape")
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=recorded["sql"]))
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 403 von data.stadt-zuerich.ch. ")
+    assert "pg_catalog.like_escape" in result
+
+
+@pytest.mark.live
+async def test_live_sql_refusal_names_the_refused_function():
+    """Drift-Alarm: CKAN begründet einen 403 weiterhin in `error.message`.
+
+    Positivkontrolle zuerst: Dieselbe Auswertung mit `to_char` kommt durch —
+    erst dann misst die Absage von `EXTRACT` die Allowlist und nicht eine
+    Störung. Kommt `EXTRACT` eines Tages durch, hat CKAN die Allowlist
+    geändert: eine Information, kein Fehlalarm.
+    """
+    table = f'"{STRB_RESOURCE_ID}"'
+    ok = await zurich_datastore_sql(
+        DatastoreSqlInput(
+            sql=f"SELECT to_char(\"Beschlussdatum\"::date, 'YYYY') AS jahr FROM {table} LIMIT 1"
+        )
+    )
+    assert ok.startswith("## SQL-Ergebnis"), ok
+
+    refused = await zurich_datastore_sql(
+        DatastoreSqlInput(
+            sql=f'SELECT EXTRACT(YEAR FROM "Beschlussdatum"::date) AS jahr FROM {table} LIMIT 1'
+        )
+    )
+    assert refused.startswith("Fehler bei SQL-Abfrage: HTTP 403 von data.stadt-zuerich.ch. ")
+    assert "pg_catalog.extract" in refused

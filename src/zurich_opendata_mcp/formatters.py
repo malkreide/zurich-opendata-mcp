@@ -107,6 +107,69 @@ def md_cell(value: object) -> str:
     )
 
 
+# Längste Begründung der Quelle, die in eine Fehlermeldung übernommen wird.
+# CKANs Absagen sind eine Zeile («Not authorized to call function
+# pg_catalog.extract»); was darüber hinausgeht, ist keine Begründung mehr.
+REASON_MAX_CHARS = 300
+
+# Dieser Server sendet nirgends Zugangsdaten: Alle Quellen sind öffentlich.
+# «Zugriff verweigert» las sich für das Modell wie ein fehlender Schlüssel.
+_NO_CREDENTIALS = "Zugangsdaten helfen nicht — dieser Server arbeitet ohne."
+
+
+def ckan_refusal_reason(response: httpx.Response) -> str | None:
+    """CKANs eigene Begründung einer Absage, oder ``None``.
+
+    Gelesen wird nur ``error.message`` aus CKANs Fehlerumschlag
+    (``{"success": false, "error": {"message": …}}``), nie der übrige
+    Antwortkörper; Leerraum wird zusammengezogen, die Länge begrenzt. Fehlt
+    der Umschlag — HTML einer Firewall, ein Proxy, ein leerer Körper, das
+    JSON einer anderen API —, hat nicht CKAN geantwortet, und es gibt keine
+    Begründung, die sich auslesen lässt.
+    """
+    try:
+        data = response.json()
+    except ValueError:  # JSONDecodeError und UnicodeDecodeError
+        return None
+    if not isinstance(data, dict) or data.get("success") is not False:
+        return None
+    error = data.get("error")
+    message = error.get("message") if isinstance(error, dict) else None
+    if not isinstance(message, str):
+        return None
+    reason = " ".join(message.split())
+    if len(reason) > REASON_MAX_CHARS:
+        reason = reason[: REASON_MAX_CHARS - 1].rstrip() + "…"
+    return reason or None
+
+
+def _forbidden_message(prefix: str, e: httpx.HTTPStatusError) -> str:
+    """Meldung zu HTTP 403 — getrennt danach, ob die Quelle begründet hat.
+
+    Mit Begründung hat CKAN selbst geantwortet und lehnt genau diese Anfrage
+    ab, etwa eine SQL-Funktion ausserhalb seiner Allowlist (gemessen
+    2026-12-13: `like_escape`, `extract`, `substring`). Das ist deterministisch:
+    Dieselbe Anfrage scheitert wieder, eine geänderte nicht. Ohne Begründung
+    ist offen, wer abgewiesen hat; dann ist der 403 gar keine Auskunft, und
+    die Meldung behauptet weder das eine noch das andere.
+    """
+    host = e.request.url.host
+    reason = ckan_refusal_reason(e.response)
+    if reason:
+        return (
+            f"{prefix}HTTP 403 von {host}. Die Quelle lehnt diese Anfrage ab: «{reason}». "
+            "Eine Absage an genau diese Anfrage, keine Störung: Dieselbe Anfrage erneut "
+            "zu senden, ändert nichts. Die Anfrage so ändern, dass sie vermeidet, was die "
+            f"Begründung nennt. {_NO_CREDENTIALS}"
+        )
+    return (
+        f"{prefix}HTTP 403 von {host}, ohne Begründung der Quelle. Das ist keine Auskunft "
+        "über die Daten: Daraus nicht schliessen, dass es sie nicht gibt. Ob die Quelle "
+        "oder etwas auf dem Weg (Firewall, Proxy) abgewiesen hat und ob eine spätere "
+        f"Wiederholung hilft, lässt sich aus der Antwort nicht ablesen. {_NO_CREDENTIALS}"
+    )
+
+
 def handle_api_error(e: Exception, context: str = "") -> str:
     """Consistent error formatting. Also logs the failure so stdio
     deployments leave a trail when an upstream API hiccups."""
@@ -123,7 +186,7 @@ def handle_api_error(e: Exception, context: str = "") -> str:
         if status == 404:
             return f"{prefix}Ressource nicht gefunden. Bitte ID/Name prüfen."
         elif status == 403:
-            return f"{prefix}Zugriff verweigert."
+            return _forbidden_message(prefix, e)
         elif status == 429:
             return f"{prefix}Zu viele Anfragen. Bitte warten."
         return f"{prefix}HTTP-Fehler {status}"

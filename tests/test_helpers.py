@@ -7,8 +7,10 @@ import sys
 import httpx
 import pytest
 import respx
+from fixture_data import fixture_json
 
 from zurich_opendata_mcp.config import CKAN_API_URL
+from zurich_opendata_mcp.formatters import REASON_MAX_CHARS, ckan_refusal_reason, handle_api_error
 
 # ─── formatters.render_dataset_summary optional branches ─────────────────────
 
@@ -47,15 +49,100 @@ def _http_error(status: int) -> httpx.HTTPStatusError:
 @pytest.mark.parametrize(
     "exc, needle",
     [
-        (_http_error(403), "Zugriff verweigert"),
+        (_http_error(403), "HTTP 403 von x.test"),
         (_http_error(429), "Zu viele Anfragen"),
         (httpx.TimeoutException("slow"), "Zeitüberschreitung"),
     ],
 )
 def test_handle_api_error_branches(exc, needle):
-    from zurich_opendata_mcp.formatters import handle_api_error
-
     assert needle in handle_api_error(exc, "Test")
+
+
+# ─── formatters.handle_api_error: HTTP 403 ───────────────────────────────────
+
+
+def _forbidden(
+    content: bytes = b"", json_body: object = None, url: str = "https://x.test"
+) -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", url)
+    if json_body is not None:
+        response = httpx.Response(403, json=json_body, request=request)
+    else:
+        response = httpx.Response(403, content=content, request=request)
+    return httpx.HTTPStatusError("403", request=request, response=response)
+
+
+def test_403_with_ckan_reason_names_it_and_rules_out_a_retry():
+    """Gegen die aufgezeichnete Absage vom 2026-12-13
+    (tests/fixtures/ckan_strb_filter_mit_escape.json).
+
+    Bis hierher wurde daraus «Zugriff verweigert.» — für das Modell ein
+    fehlender Schlüssel. Tatsächlich lehnt CKAN eine SQL-Funktion ab, und
+    genau das muss in der Meldung stehen, samt dem Hinweis, dass dieselbe
+    Anfrage wieder scheitert.
+    """
+    recorded = fixture_json("ckan_strb_filter_mit_escape")
+    assert recorded["status"] == 403
+    exc = _forbidden(json_body=recorded["body"], url=f"{CKAN_API_URL}/datastore_search_sql")
+
+    result = handle_api_error(exc, "SQL-Abfrage")
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 403 von data.stadt-zuerich.ch. ")
+    assert "«Zugriff verweigert: Not authorized to call function pg_catalog.like_escape»" in result
+    assert "Dieselbe Anfrage erneut zu senden, ändert nichts." in result
+    assert "Zugangsdaten helfen nicht" in result
+    assert "ohne Begründung" not in result
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"content": b""},
+        {"content": b"<html><body><h1>403 Forbidden</h1></body></html>"},
+        {"content": b"\x80 kein UTF-8"},
+        {"json_body": {"detail": "forbidden"}},
+        {"json_body": ["kein", "Objekt"]},
+        {"json_body": {"success": True, "error": {"message": "kein Fehlerumschlag"}}},
+        {"json_body": {"success": False, "error": "kein Objekt"}},
+        {"json_body": {"success": False, "error": {"message": 42}}},
+        {"json_body": {"success": False, "error": {"message": "  \n  "}}},
+    ],
+    ids=[
+        "leer",
+        "html",
+        "kein-utf8",
+        "fremdes-json",
+        "liste",
+        "success-true",
+        "error-kein-objekt",
+        "message-keine-zeichenkette",
+        "message-leer",
+    ],
+)
+def test_403_without_ckan_reason_claims_nothing(kwargs):
+    """Ohne CKANs Fehlerumschlag ist offen, wer abgewiesen hat. Die Meldung
+    sagt dann weder «ändert nichts» noch «bitte erneut» — CLAUDE.md: ein 403
+    ist gar keine Auskunft."""
+    result = handle_api_error(_forbidden(**kwargs), "Test")
+
+    assert result.startswith("Fehler bei Test: HTTP 403 von x.test, ohne Begründung der Quelle. ")
+    assert "keine Auskunft über die Daten" in result
+    assert "ändert nichts" not in result
+    assert "Zugangsdaten helfen nicht" in result
+
+
+def test_ckan_reason_is_flattened_and_bounded():
+    def reason(message: str) -> str | None:
+        body = {"success": False, "error": {"message": message}}
+        return ckan_refusal_reason(httpx.Response(403, json=body))
+
+    assert reason("Zeile eins\n\n   Zeile zwei") == "Zeile eins Zeile zwei"
+    at_limit = "x" * REASON_MAX_CHARS
+    assert reason(at_limit) == at_limit
+    cut = reason("Grund " * 200)
+    assert cut is not None
+    assert len(cut) <= REASON_MAX_CHARS
+    assert cut.endswith("Grund…")
 
 
 # ─── http_client.ckan_request unsuccessful response ──────────────────────────
