@@ -377,10 +377,33 @@ grün ist, wurde es auf einem PR. Der Job `check` trägt zusätzlich
 `fresh-install` und `audit`. Ein grüner Montagslauf sagt nichts über die
 Suite oben.
 
-Dritter Job: **`audit`** (pip-audit) — mit `continue-on-error: true` und
-damit kein Gate. Rot heisst dort «Advisory anschauen», nicht «Merge
-blockiert»; required ist die `check`-Matrix. Beide Matrizen setzen
-`fail-fast: false`, Actions sind SHA-gepinnt.
+Dritter Job: **`audit`** (pip-audit) — **required**. Rot heisst «Merge
+blockiert», und zwar für jeden offenen PR, bis die Advisory behoben ist. Den
+PR, der sie behebt, blockiert der Job nicht: dort wird er grün. Beide Matrizen
+setzen `fail-fast: false`, Actions sind SHA-gepinnt.
+
+Required sind sechs Kontexte: `audit`, `check (3.11)`, `check (3.12)`,
+`check (3.13)`, `Fresh-resolve install smoke (3.11)` und
+`Fresh-resolve install smoke (3.13)`. Nachlesen, nicht ableiten:
+
+```bash
+gh api repos/malkreide/zurich-opendata-mcp/branches/main \
+  --jq '.protection.required_status_checks.contexts'
+```
+
+`rules/branches/main` zeigt zusätzlich ein Ruleset, das die `check`-Matrix
+fordert. `branches/main/protection` antwortet mit 403 («Resource not
+accessible by integration») — die Zusammenfassung am Branch genügt.
+
+**Bis zum 13.12.2026 stand hier das Gegenteil**, gestützt auf
+`continue-on-error: true` am Job. Der Schalter kann `audit` nicht vom Gate
+fernhalten: Ein required Kontext wird an der Conclusion des *Jobs* gemessen,
+und die blieb `failure`. Gesetzt hat er nur den *Workflow-Lauf* auf
+`success`. So stand PR #136, der keine Abhängigkeit berührte, auf `blocked`,
+während der Wochenlauf vom 7.12.2026 grün durchging, obwohl `audit` darin
+neun Advisories gefunden hatte. Der Schalter ist entfernt; ein roter
+Wochenlauf ist jetzt rot. Wer das Grün eines Laufs liest, hat den Lauf
+gelesen, nicht seine Jobs.
 
 Dazu ein zweiter Job «Fresh-resolve install smoke»: Wheel in ein leeres venv
 ohne Lockfile und mit kaltem Cache, dann ein echter MCP-Handshake über
