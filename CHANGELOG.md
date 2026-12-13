@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **HTTP 403 nennt jetzt, wer abgelehnt hat und warum.** `handle_api_error`
+  übersetzte jeden 403 in «Zugriff verweigert.», und zwar für alle Tools. Das
+  liest sich wie ein fehlender Schlüssel, und es verschluckte CKANs Begründung.
+  Die STRB-Ausfälle, die 0.8.1 behebt, meldeten genau diesen Satz, obwohl CKAN
+  die abgewiesene Funktion beim Namen nannte («Not authorized to call function
+  pg_catalog.like_escape»). Neu trägt die Meldung den Host und unterscheidet
+  zwei Fälle:
+
+  - **Mit Begründung.** CKANs Fehlerumschlag liegt vor (`success: false`, mit
+    `error.message` als Zeichenkette). Dann wird diese Begründung zitiert, und
+    nur sie, nie der Antwortkörper. Leerraum wird zusammengezogen, die Länge ist
+    auf 300 Zeichen begrenzt. Dazu sagt die Meldung, dass es nichts ändert,
+    dieselbe Anfrage erneut zu senden: Die Absage ist deterministisch.
+  - **Ohne Begründung.** Der Körper ist leer, HTML oder fremdes JSON. Dann sagt
+    die Meldung, dass der 403 keine Auskunft über die Daten gibt. Ob die Quelle
+    oder etwas auf dem Weg abgewiesen hat und ob eine Wiederholung hilft, lässt
+    sie offen.
+
+  In beiden Fällen steht dabei, dass Zugangsdaten nicht helfen, weil der Server
+  keine sendet.
+
+  Am meisten nützt das `zurich_datastore_sql`. CKANs SQL-Endpunkt weist einzelne
+  Funktionen ab. Gemessen am 2026-12-13 sind das `EXTRACT`
+  (`pg_catalog.extract`), `substring(… from … for …)` und die `ESCAPE`-Klausel
+  (`like_escape`). `to_char` und `date_trunc` gehen durch. Mit der Begründung
+  kann das Modell auf eine erlaubte Funktion ausweichen. Ein Live-Test prüft
+  beide Seiten: `to_char` liefert Zeilen, `EXTRACT` die Absage samt
+  Funktionsnamen. Die Statuscodes 400 und 409 erscheinen wie bisher als
+  «HTTP-Fehler <Status>».
+
 ## [0.8.1] - 2026-12-13
 
 Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen
