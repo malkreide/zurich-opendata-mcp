@@ -10,9 +10,10 @@ der Doku. Wo beide irren, irren beide gleich, und die Suite bleibt gruen.
 
 Aufgezeichnet werden die drei CKAN-Antworten, auf denen die Katalog-Tools
 stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
-`datastore_search_sql` fuer `zurich_datastore_sql` und zwei fuer die
+`datastore_search_sql` fuer `zurich_datastore_sql` und vier fuer die
 Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
-Signiert-Dublette). Die Auswahlregel je
+Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel). Die
+Auswahlregel je
 Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -32,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -39,6 +41,11 @@ from pathlib import Path
 import httpx
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, STRB_RESOURCE_ID
+from zurich_opendata_mcp.tools.strb import _strb_sql, _strb_where_clause
+
+# Der Import von tools/strb.py legt den MCP-Server an, und der meldet jede
+# httpx-Anfrage auf INFO. Die Aufzeichnung nennt ihre Dateien selbst.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 CKAN = "https://data.stadt-zuerich.ch/api/3/action"
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -56,6 +63,20 @@ SQL_LIMIT = 3
 # `zurich_strb_detail` es tut, mit denselben Parametern.
 STRB_ZWILLING = "3803/2026"
 STRB_DETAIL_LIMIT = 10
+# Eine Filterabfrage der STRB-Tools, zweimal gestellt. Einmal woertlich so, wie
+# 0.8.0 sie baute (Tag v0.8.0, tools/strb.py): mit `ESCAPE '!'`, das CKAN mit
+# HTTP 403 verweigert. Einmal so, wie tools/strb.py sie heute baut. Nur der
+# Fehlschlag aufgezeichnet koennte nicht zeigen, dass er vermeidbar war.
+STRB_FILTER = {"departement": "SSD", "datum_von": "2026-11-01", "datum_bis": "2026-11-30"}
+STRB_FILTER_LIMIT = 5
+STRB_SQL_080 = (
+    'SELECT "Titel", "Beschlussnummer", "Beschlussdatum", '
+    '"Federfuhrendes Departement", "Link" '
+    f'FROM "{STRB_RESOURCE_ID}" '
+    "WHERE \"Federfuhrendes Departement\" ILIKE '%SSD%' ESCAPE '!' "
+    "AND \"Beschlussdatum\" >= '2026-11-01' AND \"Beschlussdatum\" <= '2026-11-30' "
+    f'ORDER BY "Beschlussdatum" DESC LIMIT {STRB_FILTER_LIMIT}'
+)
 
 
 def record() -> int:
@@ -207,6 +228,58 @@ def record() -> int:
             f"Stadtratsbeschluss {STRB_ZWILLING} mit den Parametern von "
             "`zurich_strb_detail`; vollstaendig, beide Zeilen (mit und ohne "
             "«STRB signiert» im Titel)",
+        )
+
+        # 8) Die Filterabfrage von 0.8.0. Status und Koerper werden
+        #    festgehalten, nicht verworfen: Der 403 ist hier der Befund.
+        r = c.get(f"{CKAN}/datastore_search_sql", params={"sql": STRB_SQL_080})
+        body = r.json()
+        message = str((body.get("error") or {}).get("message", ""))
+        if r.status_code != 403 or "like_escape" not in message:
+            raise SystemExit(
+                f"datastore_search_sql mit ESCAPE: HTTP {r.status_code} statt 403 "
+                "mit like_escape — nimmt CKAN die Klausel wieder an? Dann den "
+                "Kommentar an _sql_escape in tools/strb.py pruefen."
+            )
+        write(
+            "ckan_strb_filter_mit_escape.json",
+            {
+                "version": "0.8.0",
+                "parameter": STRB_FILTER,
+                "limit": STRB_FILTER_LIMIT,
+                "sql": STRB_SQL_080,
+                "status": r.status_code,
+                "body": body,
+            },
+            f"{CKAN}/datastore_search_sql?sql={STRB_SQL_080}",
+            f"Stadtratsbeschluesse, Filter {STRB_FILTER} in der Form von 0.8.0 "
+            "(`ESCAPE '!'`); vollstaendig, Status und Antwortkoerper",
+        )
+
+        # 9) Derselbe Filter, gebaut von tools/strb.py.
+        sql, _ = _strb_sql(_strb_where_clause(**STRB_FILTER), STRB_FILTER_LIMIT)
+        r = c.get(f"{CKAN}/datastore_search_sql", params={"sql": sql})
+        r.raise_for_status()
+        body = r.json()
+        unwrap(r)
+        if not body["result"].get("records"):
+            raise SystemExit(
+                f"datastore_search_sql {STRB_FILTER}: keine Zeilen — der Filter "
+                "belegt so nichts. Einen Zeitraum mit Beschluessen waehlen."
+            )
+        write(
+            "ckan_strb_filter_ohne_escape.json",
+            {
+                "parameter": STRB_FILTER,
+                "limit": STRB_FILTER_LIMIT,
+                "sql": sql,
+                "status": r.status_code,
+                "body": body,
+            },
+            f"{CKAN}/datastore_search_sql?sql={sql}",
+            f"Stadtratsbeschluesse, derselbe Filter {STRB_FILTER} mit der SQL von "
+            f"`_strb_sql` (LIMIT {STRB_FILTER_LIMIT}); vollstaendig, Status und "
+            "Antwortkoerper",
         )
 
     _write_provenance(recorded_at, entries)
