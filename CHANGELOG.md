@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-13
+
+Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen
+`zurich_strb_search` und `zurich_strb_by_department` bei jedem Aufruf aus:
+CKAN verweigert die ESCAPE-Klausel ihrer Filter mit HTTP 403, seit einem
+Zeitpunkt, der nicht gemessen ist. Dazu kommen ein Sicherheits-Nachtrag zum
+SELECT-Gate von `zurich_datastore_sql` und der `mcp`-Floor 2.2.0 wegen
+Advisories, die den `--http`-Modus betreffen. Leere STRB-Ergebnisse nennen
+neu einen nächsten Schritt, und Beschlüsse vom selben Tag kommen in fester
+Reihenfolge. Keine Signatur eines Tools ändert sich.
+
+**Eine Verhaltensänderung, die Aufmerksamkeit verdient:** `zurich_datastore_sql`
+nimmt CKAN-Aliasnamen für Ressourcen nicht mehr an, nur noch die Ressourcen-ID
+(siehe Security). Wer Abfragen mit einem Alias gespeichert hat, muss die ID
+einsetzen; `zurich_get_dataset` liefert sie.
+
+Gemessen auf dem Release-Stand: 408 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen, die STRB-Live-Tests gegen die Quelle grün.
+
 ### Changed
 
 - **Leere STRB-Ergebnisse nennen einen nächsten Schritt statt einer Deutung.**
