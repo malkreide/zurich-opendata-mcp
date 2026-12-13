@@ -62,6 +62,9 @@ ACTION_MAX_METADATA = {
     # twine 7.0.0 — Release Notes: «This version will let them upload their
     # sdists and wheels containing core packaging metadata v2.5 to (Test)PyPI».
     "v1.14.2": (2, 5),
+    # requirements/runtime.txt am Tag: twine==7.0.0, packaging==26.2 — dieselben
+    # Versionen wie v1.14.2, neu nur mit Hashes gepinnt.
+    "v1.14.3": (2, 5),
 }
 
 _PIN = re.compile(r"^\s*uses:\s*pypa/gh-action-pypi-publish@(\S+)\s*$", re.MULTILINE)
