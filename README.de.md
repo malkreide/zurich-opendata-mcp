@@ -13,7 +13,7 @@
 
 MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open Data der Stadt Zürich**.
 
-> Ermöglicht Claude, ChatGPT und anderen MCP-kompatiblen KI-Assistenten den direkten Zugriff auf 900+ Datensätze, Geodaten, Parlamentsgeschäfte, Stadtratsbeschlüsse, Tourismusdaten, Linked Data und Echtzeit-Umwelt-/Mobilitätsinformationen der Stadt Zürich. **23 Tools (+3 deprecated Aliase), 5 Resources, 6 APIs.**
+> Ermöglicht Claude, ChatGPT und anderen MCP-kompatiblen KI-Assistenten den direkten Zugriff auf rund 700 Datensätze, Geodaten, Parlamentsgeschäfte, Stadtratsbeschlüsse, Tourismusdaten, Linked Data und Echtzeit-Umwelt-/Mobilitätsinformationen der Stadt Zürich. **23 Tools (+3 deprecated Aliase), 5 Resources, 6 APIs.**
 
 ### Demo
 
@@ -22,7 +22,7 @@ MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open D
 ## ✨ Features
 
 ### CKAN Open Data (data.stadt-zuerich.ch)
-- **`zurich_search_datasets`** – Volltextsuche mit Solr-Syntax über 900+ Datensätze
+- **`zurich_search_datasets`** – Volltextsuche mit Solr-Syntax über rund 700 Datensätze
 - **`zurich_get_dataset`** – Vollständige Metadaten und Download-URLs eines Datensatzes
 - **`zurich_datastore_query`** – Tabellarische Daten direkt abfragen (Filter, Sortierung)
 - **`zurich_datastore_sql`** – SQL-Abfragen auf dem DataStore
@@ -189,7 +189,7 @@ Nach der Konfiguration kannst du in Claude fragen:
 
 | API | Endpoint | Daten |
 |-----|----------|-------|
-| **CKAN** | data.stadt-zuerich.ch/api/3/ | 900+ Open Data Datensätze |
+| **CKAN** | data.stadt-zuerich.ch/api/3/ | rund 700 Open-Data-Datensätze (Stand Dezember 2026) |
 | **Geoportal WFS** | ogd.stadt-zuerich.ch/wfs/geoportal | 14 Geodaten-Layer (GeoJSON) |
 | **Paris API** | gemeinderat-zuerich.ch/api | Parlamentsgeschäfte & Mitglieder |
 | **Zürich Tourismus** | zuerich.com/en/api/v2/data | Attraktionen, Restaurants, Hotels |

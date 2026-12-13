@@ -3,7 +3,7 @@
 Zurich Open Data MCP Server
 
 AI-nativer Zugang zu Open Data der Stadt Zürich:
-  · CKAN:       data.stadt-zuerich.ch — 900+ offene Datensätze
+  · CKAN:       data.stadt-zuerich.ch — rund 700 offene Datensätze
   · ParkenDD:   Echtzeit-Parkplatzbelegung (36 Parkhäuser)
   · Geoportal:  WFS Geodaten (Schulanlagen, Quartiere, Spielplätze etc.)
   · Paris API:  Parlamentsinformationen des Gemeinderats

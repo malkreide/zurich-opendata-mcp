@@ -27,6 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Die Zahl der Katalog-Datensätze stimmt wieder: rund 700 statt «900+».**
+  Am 2026-12-13 meldete `package_search` 697 Datensätze, `package_list` 872
+  Einträge. Die Differenz von 175 ist einzeln nachgeprüft (`package_show`):
+  162 Showcases (Apps und Artikel, die auf den Daten aufbauen) und 13
+  Harvest-Quellen, kein einziger Datensatz. Die Suche, über die alle Tools
+  gehen, sieht also 697; mehr als 900 sind es nach keiner der beiden Zählungen.
+
+  Korrigiert in beiden READMEs, `EXAMPLES.md` und im Modul-Docstring von
+  `server.py`. Aus der Tool-Beschreibung von `zurich_search_datasets`, die das
+  Modell liest, ist die Zahl ganz entfernt: Sie veraltet dort ungesehen, und
+  den aktuellen Stand liefert `zurich_catalog_stats`.
+
 - **`zurich_datastore_sql` gibt CKANs Volltextindex nicht mehr weiter.** Ein
   `SELECT *` liefert die interne Spalte `_full_text` mit, einen tsvector wie
   `'+0100':6 '-01':2,3 '/m3':12 …`, in der Spaltenliste und in jedem Datensatz.
