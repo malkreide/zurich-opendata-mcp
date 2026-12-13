@@ -1,0 +1,275 @@
+{
+  "sql": "SELECT \"Federfuhrendes Departement\" AS departement, COUNT(*) AS n, MIN(\"Beschlussdatum\") AS von, MAX(\"Beschlussdatum\") AS bis FROM \"35c97bec-f8de-4521-814e-704dc98f71a2\" GROUP BY 1 ORDER BY 1",
+  "records": [
+    {
+      "departement": "Allgemeine Verwaltung",
+      "n": 961,
+      "von": "2010-01-06",
+      "bis": "2023-09-13"
+    },
+    {
+      "departement": "Allgemeine Verwaltung, Finanzdepartement",
+      "n": 2,
+      "von": "2016-05-13",
+      "bis": "2022-12-14"
+    },
+    {
+      "departement": "Allgemeine Verwaltung, Gesundheits- und Umweltdepartement",
+      "n": 1,
+      "von": "2024-01-10",
+      "bis": "2024-01-10"
+    },
+    {
+      "departement": "Allgemeine Verwaltung, Schul- und Sportdepartement",
+      "n": 2,
+      "von": "2010-04-14",
+      "bis": "2013-11-06"
+    },
+    {
+      "departement": "Allgemeine Verwaltung, Sicherheitsdepartement",
+      "n": 1,
+      "von": "2010-09-22",
+      "bis": "2010-09-22"
+    },
+    {
+      "departement": "Amt für Städtebau",
+      "n": 2,
+      "von": "2014-11-05",
+      "bis": "2017-12-01"
+    },
+    {
+      "departement": "Behörden und Organe",
+      "n": 1,
+      "von": "2012-07-04",
+      "bis": "2012-07-04"
+    },
+    {
+      "departement": "Departement der Industriellen Betriebe",
+      "n": 1261,
+      "von": "2010-01-13",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Departement der Industriellen Betriebe (DIB)",
+      "n": 147,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Finanzdepartement",
+      "n": 1754,
+      "von": "2010-01-06",
+      "bis": "2025-01-29"
+    },
+    {
+      "departement": "Finanzdepartement (FD)",
+      "n": 260,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Finanzdepartement (FDV)",
+      "n": 1,
+      "von": "2026-05-13",
+      "bis": "2026-05-13"
+    },
+    {
+      "departement": "Finanzdepartement, Gesundheits- und Umweltdepartement",
+      "n": 1,
+      "von": "2020-09-09",
+      "bis": "2020-09-09"
+    },
+    {
+      "departement": "Finanzdepartement, Hochbaudepartement",
+      "n": 2,
+      "von": "2010-12-09",
+      "bis": "2022-10-26"
+    },
+    {
+      "departement": "Finanzdepartement, Präsidialdepartement",
+      "n": 1,
+      "von": "2014-01-08",
+      "bis": "2014-01-08"
+    },
+    {
+      "departement": "Finanzdepartement, Sozialdepartement",
+      "n": 1,
+      "von": "2023-01-11",
+      "bis": "2023-01-11"
+    },
+    {
+      "departement": "Gesundheits- und Umweltdepartement",
+      "n": 695,
+      "von": "2010-01-13",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Gesundheits- und Umweltdepartement (GUD)",
+      "n": 95,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Gesundheits- und Umweltdepartement (GUDSV)",
+      "n": 1,
+      "von": "2026-06-24",
+      "bis": "2026-06-24"
+    },
+    {
+      "departement": "Gesundheits- und Umweltdepartement, Hochbaudepartement",
+      "n": 1,
+      "von": "2019-05-22",
+      "bis": "2019-05-22"
+    },
+    {
+      "departement": "GEVER (SKZ-GEVER)",
+      "n": 2,
+      "von": "2026-08-19",
+      "bis": "2026-08-19"
+    },
+    {
+      "departement": "Hochbaudepartement",
+      "n": 1776,
+      "von": "2010-01-06",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Hochbaudepartement (HBD)",
+      "n": 246,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Hochbaudepartement, Präsidialdepartement",
+      "n": 2,
+      "von": "2010-12-09",
+      "bis": "2014-01-15"
+    },
+    {
+      "departement": "Präsidialdepartement",
+      "n": 1226,
+      "von": "2010-01-04",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Präsidialdepartement (PRD)",
+      "n": 166,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Präsidialdepartement, Sicherheitsdepartement",
+      "n": 2,
+      "von": "2010-09-22",
+      "bis": "2019-05-22"
+    },
+    {
+      "departement": "Rechtskonsulent (RK)",
+      "n": 14,
+      "von": "2025-03-05",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Schul- und Sportdepartement",
+      "n": 519,
+      "von": "2010-01-27",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Schul- und Sportdepartement (SSD)",
+      "n": 64,
+      "von": "2025-03-19",
+      "bis": "2026-11-18"
+    },
+    {
+      "departement": "Sicherheitsdepartement",
+      "n": 939,
+      "von": "2010-01-06",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Sicherheitsdepartement (SID)",
+      "n": 111,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Sozialdepartement",
+      "n": 695,
+      "von": "2010-03-03",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Sozialdepartement (SD)",
+      "n": 108,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Sozialdepartement (SDSV)",
+      "n": 1,
+      "von": "2025-03-19",
+      "bis": "2025-03-19"
+    },
+    {
+      "departement": "Stadtkanzlei",
+      "n": 9,
+      "von": "2023-06-28",
+      "bis": "2024-12-11"
+    },
+    {
+      "departement": "Stadtkanzlei (SKZ)",
+      "n": 412,
+      "von": "2012-08-29",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Stadtkanzlei (SKZV)",
+      "n": 4,
+      "von": "2025-06-11",
+      "bis": "2025-11-12"
+    },
+    {
+      "departement": "Tiefbauamt",
+      "n": 1,
+      "von": "2016-06-29",
+      "bis": "2016-06-29"
+    },
+    {
+      "departement": "Tiefbau- und Entsorgungsdepartement",
+      "n": 2209,
+      "von": "2010-01-06",
+      "bis": "2025-02-05"
+    },
+    {
+      "departement": "Tiefbau- und Entsorgungsdepartement (TED)",
+      "n": 290,
+      "von": "2025-02-26",
+      "bis": "2026-12-02"
+    },
+    {
+      "departement": "Verkehrsbetriebe",
+      "n": 1,
+      "von": "2017-09-06",
+      "bis": "2017-09-06"
+    }
+  ],
+  "fields": [
+    {
+      "id": "departement",
+      "type": "text"
+    },
+    {
+      "id": "n",
+      "type": "int8"
+    },
+    {
+      "id": "von",
+      "type": "text"
+    },
+    {
+      "id": "bis",
+      "type": "text"
+    }
+  ]
+}

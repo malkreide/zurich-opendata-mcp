@@ -10,7 +10,9 @@ der Doku. Wo beide irren, irren beide gleich, und die Suite bleibt gruen.
 
 Aufgezeichnet werden die drei CKAN-Antworten, auf denen die Katalog-Tools
 stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
-`datastore_search_sql` fuer `zurich_datastore_sql`. Die Auswahlregel je
+`datastore_search_sql` fuer `zurich_datastore_sql` und zwei fuer die
+Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
+Signiert-Dublette). Die Auswahlregel je
 Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -36,7 +38,7 @@ from pathlib import Path
 
 import httpx
 
-from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID
+from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, STRB_RESOURCE_ID
 
 CKAN = "https://data.stadt-zuerich.ch/api/3/action"
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -49,6 +51,11 @@ GROUP = "mobilitat"
 # und `_full_text`.
 SQL_RESOURCE = AIR_QUALITY_RESOURCE_ID
 SQL_LIMIT = 3
+# Ein Stadtratsbeschluss, den die Quelle zweimal fuehrt: einmal mit dem
+# Titel, einmal mit «STRB signiert - » davor. Abgefragt wie
+# `zurich_strb_detail` es tut, mit denselben Parametern.
+STRB_ZWILLING = "3803/2026"
+STRB_DETAIL_LIMIT = 10
 
 
 def record() -> int:
@@ -154,6 +161,52 @@ def record() -> int:
             f"{CKAN}/datastore_search_sql?sql={sql}",
             f"Luftqualitaet stuendlich, `SELECT *` mit LIMIT {SQL_LIMIT}; vollstaendig, "
             "samt der internen Spalten `_id` und `_full_text`",
+        )
+
+        # 6) Alle Schreibweisen des Feldes "Federfuhrendes Departement" mit
+        #    Anzahl und Zeitraum. Daran haengt die Kuerzel-Aufloesung der
+        #    STRB-Tools: Ein Kuerzel steht erst seit Februar 2025 im Feld.
+        sql = (
+            'SELECT "Federfuhrendes Departement" AS departement, COUNT(*) AS n, '
+            'MIN("Beschlussdatum") AS von, MAX("Beschlussdatum") AS bis '
+            f'FROM "{STRB_RESOURCE_ID}" GROUP BY 1 ORDER BY 1'
+        )
+        r = c.get(f"{CKAN}/datastore_search_sql", params={"sql": sql})
+        r.raise_for_status()
+        spellings = unwrap(r)
+        write(
+            "ckan_strb_departemente.json",
+            spellings,
+            f"{CKAN}/datastore_search_sql?sql={sql}",
+            "Stadtratsbeschluesse: jede Schreibweise des federfuehrenden "
+            f"Departements mit Anzahl und erstem/letztem Datum; vollstaendig, "
+            f"{len(spellings.get('records', []))} Schreibweisen",
+        )
+
+        # 7) Ein Beschluss mit Signiert-Dublette, abgefragt wie das Detail-Tool.
+        params = {
+            "resource_id": STRB_RESOURCE_ID,
+            "filters": json.dumps({"Beschlussnummer": STRB_ZWILLING}),
+            "limit": str(STRB_DETAIL_LIMIT),
+        }
+        r = c.get(f"{CKAN}/datastore_search", params=params)
+        r.raise_for_status()
+        detail = unwrap(r)
+        titles = [rec.get("Titel", "") for rec in detail.get("records", [])]
+        if len(titles) != 2 or not any(t.startswith("STRB signiert") for t in titles):
+            raise SystemExit(
+                f"datastore_search {STRB_ZWILLING}: {len(titles)} Zeilen statt "
+                "zwei mit einer Signiert-Dublette — hat die Quelle bereinigt? "
+                "Dann die Ausblendung in tools/strb.py pruefen."
+            )
+        write(
+            "ckan_strb_detail_zwilling.json",
+            detail,
+            f"{CKAN}/datastore_search?resource_id={STRB_RESOURCE_ID}"
+            f'&filters={{"Beschlussnummer": "{STRB_ZWILLING}"}}&limit={STRB_DETAIL_LIMIT}',
+            f"Stadtratsbeschluss {STRB_ZWILLING} mit den Parametern von "
+            "`zurich_strb_detail`; vollstaendig, beide Zeilen (mit und ohne "
+            "«STRB signiert» im Titel)",
         )
 
     _write_provenance(recorded_at, entries)

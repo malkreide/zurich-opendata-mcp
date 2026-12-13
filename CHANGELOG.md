@@ -27,6 +27,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`zurich_strb_search` und `zurich_strb_by_department` antworten wieder.**
+  Beide schlugen bei jedem Aufruf fehl, mit «Zugriff verweigert». Ihre Filter
+  trugen `ILIKE … ESCAPE '!'`; PostgreSQL macht aus der Klausel einen Aufruf von
+  `like_escape()`, und CKANs SQL-Endpunkt weist den ab: HTTP 403, «Not
+  authorized to call function pg_catalog.like_escape» (gemessen am
+  2026-12-13). Die Suche braucht immer einen Suchbegriff, die
+  Departements-Abfrage immer ein Departement — beide waren also ganz
+  ausgefallen. Nur `zurich_strb_detail` lief, weil es `datastore_search` nutzt.
+  Bei der Einführung (audit rerun §2.3) war `ESCAPE '!'` live geprüft; seit wann
+  CKAN es verweigert, ist nicht gemessen. Aufgefallen ist es nicht, weil kein
+  Live-Test die STRB-Filter abfragte; der wöchentliche Lauf blieb grün.
+
+  Jetzt ohne `ESCAPE`-Klausel: `%`, `_` und der Backslash werden mit LIKEs
+  Standard-Escape-Zeichen maskiert, dem Backslash. Damit bleibt §2.3 erfüllt —
+  live belegt: `_` als Suchbegriff trifft die Titel mit Unterstrich, nicht alle
+  13 920 Beschlüsse.
+
+- **Ein Departementskürzel findet die Beschlüsse vor Februar 2025.** Das Feld
+  «Federfuhrendes Departement» trägt das Kürzel erst seit dem 26.02.2025
+  («Schul- und Sportdepartement (SSD)»), davor nur den Namen. Der Filter suchte
+  die Eingabe als Teilstring, `SSD` fand also 64 von 585 Zeilen. Dazu traf `SD`
+  auch das SSD. Kürzel und Bezeichnungen werden jetzt über
+  `STRB_DEPARTEMENT_NAMEN` (`config.py`) auf den Namen aufgelöst, der in beiden
+  Schreibweisen steht, samt Mehrfachnennungen und vier Sonderformen, die das
+  Feld an Stelle des Departements führt (drei Ämter, eine GEVER-Stelle der
+  Stadtkanzlei). Jede andere Eingabe bleibt ein Teilname.
+  `STRB_DEPARTEMENTE` wird daraus abgeleitet.
+
+- **Doppelt geführte Stadtratsbeschlüsse erscheinen einmal.** Seit Mai 2026
+  führt die Quelle 67 Beschlüsse doppelt: eine zweite Zeile mit derselben
+  Nummer, demselben Datum und Link, deren Titel mit «STRB signiert» beginnt.
+  Suche und Departements-Abfrage blenden diese Zeile aus, wenn es den Beschluss
+  auch ohne Präfix gibt, in der Datenabfrage und im `COUNT(*)` gleich. Ein
+  signierter Beschluss ohne Zwilling bliebe sichtbar. `zurich_strb_detail` holt
+  alle Zeilen einer Nummer statt einer und zeigt die ohne Präfix; die
+  Reihenfolge sichert CKAN nicht zu.
+
+- **Das STRB-Archiv beginnt im Januar 2010, nicht im Februar 2025.** So stand es
+  in den Tool-Beschreibungen, in den Hinweisen bei leerem Ergebnis und in
+  `EXAMPLES.md`. Gemessen: 13 987 Zeilen vom 04.01.2010 bis 02.12.2026; die
+  Metadaten nennen «04.01.2010 – heute». Februar 2025 ist der Beginn der
+  Kürzel-Schreibweise — vermutlich wurde die Angabe aus einer Abfrage mit
+  Kürzel abgelesen.
+
+  Belegt mit zwei neuen **aufgezeichneten** Antworten: alle Schreibweisen des
+  Departementsfelds samt Zeitraum (`ckan_strb_departemente.json`) und ein
+  doppelt geführter Beschluss, abgefragt wie `zurich_strb_detail`
+  (`ckan_strb_detail_zwilling.json`). Weil `scripts/record_fixtures.py` nur
+  gesamthaft aufzeichnet, sind die Katalog-Fixtures mit neu aufgezeichnet
+  (Stand 2026-12-13). Neue Live-Tests schlagen an, wenn die Quelle eine
+  Schreibweise einführt, die keinem Departement zugeordnet ist, wenn sie die
+  Dubletten bereinigt oder wenn die Maskierung wieder abgewiesen wird.
+
 - **Die Zahl der Katalog-Datensätze stimmt wieder: rund 700 statt «900+».**
   Am 2026-12-13 meldete `package_search` 697 Datensätze, `package_list` 872
   Einträge. Die Differenz von 175 ist einzeln nachgeprüft (`package_show`):

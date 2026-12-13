@@ -1,0 +1,60 @@
+{
+  "filters": {
+    "Beschlussnummer": "3803/2026"
+  },
+  "include_total": true,
+  "limit": 10,
+  "records_format": "objects",
+  "resource_id": "35c97bec-f8de-4521-814e-704dc98f71a2",
+  "total_estimation_threshold": null,
+  "records": [
+    {
+      "_id": 13881,
+      "Titel": "Stadtkanzlei, Ersatzwahl eines Mitglieds der Kreisschulbehörde Glattal für den Rest der Amtsdauer 2026–2030, stille Wahl von Ahu Sommer-Koeken",
+      "Beschlussnummer": "3803/2026",
+      "Beschlussdatum": "2026-10-28",
+      "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+      "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3803.html"
+    },
+    {
+      "_id": 13882,
+      "Titel": "STRB signiert - Stadtkanzlei, Ersatzwahl eines Mitglieds der Kreisschulbehörde Glattal für den Rest der Amtsdauer 2026–2030, stille Wahl von Ahu Sommer-Koeken",
+      "Beschlussnummer": "3803/2026",
+      "Beschlussdatum": "2026-10-28",
+      "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+      "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3803.html"
+    }
+  ],
+  "fields": [
+    {
+      "id": "_id",
+      "type": "int"
+    },
+    {
+      "id": "Titel",
+      "type": "text"
+    },
+    {
+      "id": "Beschlussnummer",
+      "type": "text"
+    },
+    {
+      "id": "Beschlussdatum",
+      "type": "text"
+    },
+    {
+      "id": "Federfuhrendes Departement",
+      "type": "text"
+    },
+    {
+      "id": "Link",
+      "type": "text"
+    }
+  ],
+  "_links": {
+    "start": "/api/3/action/datastore_search?resource_id=35c97bec-f8de-4521-814e-704dc98f71a2&filters=%7B%22Beschlussnummer%22%3A+%223803%2F2026%22%7D&limit=10",
+    "next": "/api/3/action/datastore_search?resource_id=35c97bec-f8de-4521-814e-704dc98f71a2&filters=%7B%22Beschlussnummer%22%3A+%223803%2F2026%22%7D&limit=10&offset=10"
+  },
+  "total": 2,
+  "total_was_estimated": false
+}
