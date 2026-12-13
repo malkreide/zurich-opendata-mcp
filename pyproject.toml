@@ -41,7 +41,13 @@ dependencies = [
     # 2025-11-25 back). mcp 2.x additionally serves a "modern" per-request
     # envelope era that reaches 2026-07-28, so a 2.x-aware client negotiates
     # the newer revision. Not a break, but not a protocol no-op either.
-    "mcp[cli]>=2.0.0,<3",
+    # Floor auf 2.2.0: 2.0.0 traegt CVE-2026-59951, -116684, -116685,
+    # -116686 und -115563, alle in 2.2.0 behoben. Fuer diesen Server zaehlt
+    # vor allem -59951 (Streamable-HTTP-Sitzungen wurden nie freigegeben,
+    # `--http`-Modus); die uebrigen treffen Client-Seite und Bearer-Auth,
+    # die hier nicht laufen. Floor statt Lock aus demselben Grund wie bei
+    # sqlparse unten.
+    "mcp[cli]>=2.2.0,<3",
     "httpx>=0.28.1",
     "pydantic>=2.13.4",
     "uvicorn>=0.46.0",

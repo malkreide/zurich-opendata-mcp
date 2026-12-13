@@ -46,6 +46,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **`mcp` mindestens 2.2.0; `certifi` und `opentelemetry-api` im Lock
+  gehoben.** pip-audit meldete im Wochenlauf vom 2026-12-07 neun Advisories
+  in drei Paketen. Gegen diesen Server gelesen:
+
+  | Paket | Advisory | trifft diesen Server? |
+  |---|---|---|
+  | `mcp` 2.0.0 | CVE-2026-59951: Streamable-HTTP-Sitzungen wurden nie freigegeben, unbegrenzt viele | **ja**, im `--http`-Modus (Speicher erschöpfbar) |
+  | `opentelemetry-api` 1.44.0 | CVE-2026-114603, CVE-2026-126360: ReDoS in `tracestate`/`traceparent` | **ja**, im `--http`-Modus: das SDK liest den Trace-Kontext aus dem `_meta` jeder Anfrage |
+  | `certifi` 2026.6.17 | PYSEC-2026-4320: Wurzel `emSign ECC Root CA - G3` mit kompromittierten Zwischenzertifikaten | **ja**: httpx prüft jede Upstream-Verbindung gegen `certifi.where()` |
+  | `mcp` 2.0.0 | CVE-2026-116684: Bearer-Auth prüft die Audience nicht | nein, der Server nutzt keine SDK-Auth |
+  | `mcp` 2.0.0 | CVE-2026-116685, -116686, -115563: Redirects, `$ref`-Auflösung und OAuth im SDK-*Client* | nein, der Client läuft nur in den Tests |
+
+  Für `mcp`, die einzige direkte Abhängigkeit der drei, ist der **Floor**
+  gehoben (`>=2.0.0` -> `>=2.2.0`), nach dem Muster von `sqlparse`. Gegenprobe:
+  `pip install <wheel> mcp[cli]==2.0.0` endet jetzt in `ResolutionImpossible`.
+  Positivkontrolle an der Untergrenze: Mit genau `mcp` 2.2.0 startet das
+  installierte Wheel und schliesst den MCP-Handshake ab (26 Tools).
+
+  `uv lock` bewegte vier Pakete: `mcp` und `mcp-types` 2.0.0 -> 2.3.0,
+  `certifi` -> 2026.11.20, `opentelemetry-api` -> 1.46.1. Danach meldet
+  pip-audit keine Advisories mehr. `certifi` und `opentelemetry-api` sind
+  transitiv und tragen keinen eigenen Floor: Eine frische Installation zieht
+  ohnehin die neuen Versionen, eine bestehende Umgebung behält die alten.
+
 - **`zurich_datastore_sql` liest nur noch DataStore-Ressourcen** (Nachtrag zu
   M-8). Das SELECT-Gate liess jedes einzelne SELECT durch, also auch
   `SELECT * FROM "x" UNION SELECT password FROM users--`. Gemessen hat das
