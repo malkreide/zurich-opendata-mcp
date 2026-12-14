@@ -15,6 +15,25 @@ from ..app import mcp
 from ..formatters import handle_api_error
 from ..http_client import ckan_request
 
+# Was der Aufrufer nach einem 404 prüfen kann (gemessen 2026-12-14,
+# tests/fixtures/ckan_nicht_gefunden.json). `datastore_search` antwortet
+# gleich auf eine unbekannte ID, einen Datensatznamen und eine Ressource, die im
+# Katalog steht, aber nicht im DataStore liegt. `datastore_search_sql` trennt:
+# 404 für eine ID, die CKAN nicht kennt, 409 «relation … does not exist» für
+# eine Ressource ausserhalb des DataStore; einen Namen statt einer ID lässt
+# `_validate_select_only` gar nicht erst durch.
+_QUERY_NOT_FOUND = (
+    "CKAN antwortet so auf drei Fälle: eine ID, die es nicht gibt; einen Datensatznamen "
+    "statt einer Ressourcen-ID; und eine Ressource, die im Katalog steht, aber nicht im "
+    "DataStore liegt, etwa eine CSV-Datei, die nur zum Herunterladen angeboten wird. "
+    "Daraus also nicht schliessen, dass es die Daten nicht gibt. Welche Ressourcen eines "
+    "Datensatzes im DataStore liegen, zeigt zurich_get_dataset (Markierung «✔ DataStore»)."
+)
+_SQL_NOT_FOUND = (
+    "CKAN kennt eine der Ressourcen-IDs in der Abfrage nicht. Die IDs eines Datensatzes "
+    "liefert zurich_get_dataset; abfragen lassen sich die mit der Markierung «✔ DataStore»."
+)
+
 # Every DataStore table is named after its CKAN resource id.
 _RESOURCE_ID = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
@@ -263,7 +282,7 @@ async def zurich_datastore_query(params: DatastoreQueryInput) -> str:
         return "\n".join(lines)
 
     except Exception as e:
-        return handle_api_error(e, "DataStore-Abfrage")
+        return handle_api_error(e, "DataStore-Abfrage", not_found=_QUERY_NOT_FOUND)
 
 
 class DatastoreSqlInput(BaseModel):
@@ -334,4 +353,4 @@ async def zurich_datastore_sql(params: DatastoreSqlInput) -> str:
         return "\n".join(lines)
 
     except Exception as e:
-        return handle_api_error(e, "SQL-Abfrage")
+        return handle_api_error(e, "SQL-Abfrage", not_found=_SQL_NOT_FOUND)

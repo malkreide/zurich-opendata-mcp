@@ -207,6 +207,27 @@ async def test_get_dataset_error_path():
 
 
 @respx.mock
+async def test_get_dataset_404_explains_a_resource_id():
+    """Die aufgezeichnete Antwort (ckan_nicht_gefunden.json), wenn statt des
+    Datensatznamens eine Ressourcen-ID kommt — naheliegend, weil dieselben
+    Tools beide Sorten ID ausgeben. CKAN sagt nur «Nicht gefunden»."""
+    recorded = fixture_json("ckan_nicht_gefunden")["datensatz_mit_ressourcen_id"]
+    respx.get(f"{CKAN_API_URL}/package_show").mock(
+        return_value=httpx.Response(recorded["status"], json=recorded["body"])
+    )
+
+    result = await zurich_get_dataset(GetDatasetInput(dataset_id=recorded["parameter"]["id"]))
+
+    text = result.content[0].text
+    assert result.is_error is True
+    assert text.startswith(
+        "Fehler bei Datensatz-Details: HTTP 404 von data.stadt-zuerich.ch: «Nicht gefunden». "
+    )
+    assert "zurich_search_datasets liefert sie" in text
+    assert "Eine Ressourcen-ID bezeichnet eine Datei in einem Datensatz" in text
+
+
+@respx.mock
 async def test_list_categories_error_path():
     respx.get(f"{CKAN_API_URL}/group_list").mock(return_value=httpx.Response(500))
 

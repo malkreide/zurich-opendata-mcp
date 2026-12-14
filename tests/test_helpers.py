@@ -173,9 +173,9 @@ def test_ckan_reason_names_each_parameter():
 # ─── formatters.handle_api_error: HTTP 409 und 400 ───────────────────────────
 
 
-def _recorded_error(key: str) -> httpx.HTTPStatusError:
-    """Eine aufgezeichnete Absage aus ckan_ungueltige_anfragen.json (2026-12-14)."""
-    recorded = fixture_json("ckan_ungueltige_anfragen")[key]
+def _recorded_error(key: str, fixture: str = "ckan_ungueltige_anfragen") -> httpx.HTTPStatusError:
+    """Eine aufgezeichnete Absage, aufgezeichnet am 2026-12-14."""
+    recorded = fixture_json(fixture)[key]
     request = httpx.Request("GET", f"{CKAN_API_URL}/{recorded['aktion']}")
     response = httpx.Response(recorded["status"], json=recorded["body"], request=request)
     return httpx.HTTPStatusError(str(recorded["status"]), request=request, response=response)
@@ -236,6 +236,62 @@ def test_409_and_400_without_ckan_reason_stay_terse(exc, expected):
     einziger gemessener 400 — ein unbekannter Aktionsname — ist eine blosse
     Zeichenkette; die Tools erreichen ihn nicht, ihre Aktionsnamen sind fest."""
     assert handle_api_error(exc, "Test") == expected
+
+
+# ─── formatters.handle_api_error: HTTP 404 ───────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "datensatz_unbekannt",
+        "datensatz_mit_ressourcen_id",
+        "ressource_unbekannt",
+        "ressource_datensatzname",
+        "ressource_nicht_im_datastore",
+        "sql_unbekannt",
+    ],
+)
+def test_404_with_ckan_reason_quotes_it_and_claims_nothing_else(key):
+    """Jeder aufgezeichnete 404 (ckan_nicht_gefunden.json). Bis hierher hiess
+    jeder «Ressource nicht gefunden. Bitte ID/Name prüfen.» — auch für eine
+    Ressource, die im Katalog steht, und für fest eingestellte IDs, an denen
+    das Modell nichts zu prüfen hat. Ohne Rat des Tools kommt kein Rat."""
+    exc = _recorded_error(key, "ckan_nicht_gefunden")
+    reason = exc.response.json()["error"]["message"]
+
+    assert handle_api_error(exc, "Test") == (
+        f"Fehler bei Test: HTTP 404 von data.stadt-zuerich.ch: «{reason}». "
+        "Eine Absage an genau diese Anfrage, keine Störung: "
+        "Dieselbe Anfrage erneut zu senden, ändert nichts."
+    )
+
+
+def test_404_advice_is_the_callers():
+    exc = _recorded_error("datensatz_unbekannt", "ckan_nicht_gefunden")
+
+    result = handle_api_error(exc, "Test", not_found="Rat des Tools.")
+
+    assert result.endswith("ändert nichts. Rat des Tools.")
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"<!doctype html><html><body>404</body></html>"],
+    ids=["leer", "html"],
+)
+def test_404_without_ckan_reason_claims_nothing(content):
+    """Ohne CKANs Umschlag ist offen, wer geantwortet hat. Dann kein Rat, auch
+    nicht der des Tools: Er setzt voraus, dass CKAN die Anfrage gelesen hat."""
+    request = httpx.Request("GET", "https://x.test")
+    response = httpx.Response(404, content=content, request=request)
+    exc = httpx.HTTPStatusError("404", request=request, response=response)
+
+    assert handle_api_error(exc, "Test", not_found="Rat des Tools.") == (
+        "Fehler bei Test: HTTP 404 von x.test, ohne Begründung der Quelle. Ob der Eintrag "
+        "fehlt oder die Adresse des Dienstes nicht mehr stimmt, lässt sich aus der "
+        "Antwort nicht ablesen."
+    )
 
 
 # ─── http_client.ckan_request unsuccessful response ──────────────────────────

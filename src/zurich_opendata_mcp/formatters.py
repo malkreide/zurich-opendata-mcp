@@ -233,9 +233,38 @@ def _invalid_message(prefix: str, e: httpx.HTTPStatusError) -> str:
     )
 
 
-def handle_api_error(e: Exception, context: str = "") -> str:
+def _not_found_message(prefix: str, e: httpx.HTTPStatusError, advice: str) -> str:
+    """Meldung zu HTTP 404 — ohne zu behaupten, es gebe den Eintrag nicht.
+
+    CKANs Begründung ist gemessen (2026-12-14) meist nur «Nicht gefunden»
+    (``package_show``, ``group_show``, ``datastore_search_sql``). Nur
+    ``datastore_search`` nennt die ID — «Resource "…" was not found.» — und
+    sagt das auch für eine Ressource, die im Katalog steht und nur nicht im
+    DataStore liegt. Ein 404 heisst also: Die Quelle bedient diese Anfrage so
+    nicht. Ob der Aufrufer etwas zu prüfen hat, weiss nur das Tool — bei einer
+    fest eingestellten ID hat er es nicht —, deshalb kommt ein Rat nur über
+    ``advice``. «Bitte ID/Name prüfen» stand bis hierher in jeder Meldung.
+    """
+    host = e.request.url.host
+    reason = ckan_refusal_reason(e.response)
+    if not reason:
+        return (
+            f"{prefix}HTTP 404 von {host}, ohne Begründung der Quelle. Ob der Eintrag "
+            "fehlt oder die Adresse des Dienstes nicht mehr stimmt, lässt sich aus der "
+            "Antwort nicht ablesen."
+        )
+    message = f"{prefix}HTTP 404 von {host}: «{reason}». {_NOT_A_FAULT}"
+    return f"{message} {advice}" if advice else message
+
+
+def handle_api_error(e: Exception, context: str = "", *, not_found: str = "") -> str:
     """Consistent error formatting. Also logs the failure so stdio
-    deployments leave a trail when an upstream API hiccups."""
+    deployments leave a trail when an upstream API hiccups.
+
+    ``not_found`` is what the caller can check after a 404 that CKAN
+    explained. Only tools whose IDs come from the caller pass it: for a
+    configured ID, «check the ID» would send the model after the wrong thing.
+    """
     logger.warning(
         "API error in %s: %s: %s",
         context or "tool",
@@ -247,7 +276,7 @@ def handle_api_error(e: Exception, context: str = "") -> str:
     if isinstance(e, httpx.HTTPStatusError):
         status = e.response.status_code
         if status == 404:
-            return f"{prefix}Ressource nicht gefunden. Bitte ID/Name prüfen."
+            return _not_found_message(prefix, e, not_found)
         elif status == 403:
             return _forbidden_message(prefix, e)
         elif status == 409:
