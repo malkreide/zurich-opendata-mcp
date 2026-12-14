@@ -28,16 +28,16 @@ diese Aufzeichnung angeht.
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_show?id=mobilitat&include_datasets=true`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Kategorie «mobilitat»; `packages` auf die ersten 3 von 10 gekuerzt, `package_count` unveraendert
-- **Groesse:** 21590 B
-- **SHA-256:** `f6c6f95b80798b0955d80c3ed560c8e94ed43a4e0208fcc940bcc0994d5b3828`
+- **Groesse:** 24271 B
+- **SHA-256:** `cd022e0d9aba27d59f21880073123d48c12a7a6952f2796e711d09784746ebef`
 
 ## `ckan_package_search.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_search?q=verkehr&rows=3`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Suche «verkehr» mit explizitem rows=3; `count` ist der echte Gesamtbestand der Suche (89), `results` sind 3
-- **Groesse:** 110400 B
-- **SHA-256:** `1cd0ddb8f046e717e146850777c977022fb7800f019fb0de68c8e410b5239a58`
+- **Groesse:** 99889 B
+- **SHA-256:** `f10f494c32eb3cbdde253a4bd340b8dcafe165267661f18076cd4e0c270da8e7`
 
 ## `ckan_package_search_no_rows.json`
 
@@ -94,3 +94,11 @@ diese Aufzeichnung angeht.
 - **Auswahl:** ungueltige Anfragen mit falsch geschriebenem Spalten- und Feldnamen und unfertigem WHERE (je 409), dieselben korrigiert (je 200), ein unbekannter Aktionsname (400); vollstaendig, Status und Antwortkoerper
 - **Groesse:** 5611 B
 - **SHA-256:** `6ea14eca07c688d8befb949f47d32ae9369724ef572cd903c09edf6f94423c12`
+
+## `ckan_nicht_gefunden.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_show, /datastore_search, /datastore_search_sql (Parameter je Fall in der Datei)`
+- **Aufgezeichnet:** 2026-12-14
+- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 13905 B
+- **SHA-256:** `e1a25f9b64952adf174340371e2997122d5eeff9bcb9be095e65470fd9e0a20e`
