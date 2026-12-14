@@ -12,7 +12,8 @@ Aufgezeichnet werden die drei CKAN-Antworten, auf denen die Katalog-Tools
 stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
 `datastore_search_sql` fuer `zurich_datastore_sql` und vier fuer die
 Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
-Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel). Die
+Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
+zuletzt ungueltige Anfragen neben ihrer korrigierten Form. Die
 Auswahlregel je
 Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
@@ -77,6 +78,52 @@ STRB_SQL_080 = (
     "AND \"Beschlussdatum\" >= '2026-11-01' AND \"Beschlussdatum\" <= '2026-11-30' "
     f'ORDER BY "Beschlussdatum" DESC LIMIT {STRB_FILTER_LIMIT}'
 )
+# Ungueltige Anfragen, wie ein Modell sie stellt: Spalten- und Feldnamen in
+# falscher Schreibweise (PostgreSQL unterscheidet bei Namen in
+# Anfuehrungszeichen Gross und Klein) und eine unfertige WHERE-Klausel. CKAN
+# antwortet darauf mit 409. Neben jeder Absage steht dieselbe Anfrage in
+# korrigierter Form, die 200 liefert: Nur der Fehlschlag aufgezeichnet koennte
+# nicht zeigen, dass der Fehler in der Anfrage lag. Dazu der einzige 400, der
+# sich messen liess: ein unbekannter Aktionsname. Den erreicht kein Tool, weil
+# die Aktionsnamen fest sind; er belegt, dass CKAN dort keinen Fehlerumschlag
+# sendet.
+SQL_KORRIGIERT = f'SELECT "Datum", "Wert" FROM "{SQL_RESOURCE}" LIMIT 1'
+UNGUELTIG: list[tuple[str, str, dict[str, str], int]] = [
+    (
+        "sql_syntax",
+        "datastore_search_sql",
+        {"sql": f'SELECT "Datum", "Wert" FROM "{SQL_RESOURCE}" WHERE'},
+        409,
+    ),
+    (
+        "sql_spalte",
+        "datastore_search_sql",
+        {"sql": f'SELECT "datum", "wert" FROM "{SQL_RESOURCE}" LIMIT 1'},
+        409,
+    ),
+    ("sql_korrigiert", "datastore_search_sql", {"sql": SQL_KORRIGIERT}, 200),
+    (
+        "filter_feld",
+        "datastore_search",
+        {
+            "resource_id": STRB_RESOURCE_ID,
+            "filters": json.dumps({"Beschlussnr": STRB_ZWILLING}),
+            "limit": "1",
+        },
+        409,
+    ),
+    (
+        "filter_feld_korrigiert",
+        "datastore_search",
+        {
+            "resource_id": STRB_RESOURCE_ID,
+            "filters": json.dumps({"Beschlussnummer": STRB_ZWILLING}),
+            "limit": "1",
+        },
+        200,
+    ),
+    ("aktion_unbekannt", "datastore_serach", {}, 400),
+]
 
 
 def record() -> int:
@@ -280,6 +327,40 @@ def record() -> int:
             f"Stadtratsbeschluesse, derselbe Filter {STRB_FILTER} mit der SQL von "
             f"`_strb_sql` (LIMIT {STRB_FILTER_LIMIT}); vollstaendig, Status und "
             "Antwortkoerper",
+        )
+
+        # 10) Ungueltige Anfragen samt ihrer Korrektur. Status und Koerper
+        #     werden festgehalten; weicht der Status ab, bricht die Aufzeichnung
+        #     ab, statt eine Fixture zu schreiben, die etwas anderes belegt.
+        invalid: dict[str, object] = {}
+        for key, action, params, status in UNGUELTIG:
+            r = c.get(f"{CKAN}/{action}", params=params)
+            body = r.json()
+            if status == 400:
+                # Gemessen: eine blosse Zeichenkette, kein Umschlag.
+                shape_ok = not isinstance(body, dict)
+            else:
+                shape_ok = isinstance(body, dict) and body.get("success") is (status == 200)
+            if r.status_code != status or not shape_ok:
+                raise SystemExit(
+                    f"{action} ({key}): HTTP {r.status_code} statt {status}, oder die "
+                    "Form des Koerpers hat gewechselt — dann ckan_refusal_reason in "
+                    "formatters.py pruefen."
+                )
+            invalid[key] = {
+                "aktion": action,
+                "parameter": params,
+                "status": r.status_code,
+                "body": body,
+            }
+        write(
+            "ckan_ungueltige_anfragen.json",
+            invalid,
+            f"{CKAN}/datastore_search_sql, /datastore_search, /datastore_serach "
+            "(Parameter je Fall in der Datei)",
+            "ungueltige Anfragen mit falsch geschriebenem Spalten- und Feldnamen und "
+            "unfertigem WHERE (je 409), dieselben korrigiert (je 200), ein "
+            "unbekannter Aktionsname (400); vollstaendig, Status und Antwortkoerper",
         )
 
     _write_provenance(recorded_at, entries)

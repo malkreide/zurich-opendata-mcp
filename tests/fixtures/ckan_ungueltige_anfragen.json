@@ -1,0 +1,165 @@
+{
+  "sql_syntax": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT \"Datum\", \"Wert\" FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" WHERE"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "message": "Invalid SQL: syntax error at end of input",
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "sql_spalte": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT \"datum\", \"wert\" FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" LIMIT 1"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "query": [
+          "(psycopg2.errors.UndefinedColumn) column \"datum\" does not exist\nLINE 1: SELECT * FROM (SELECT datum, wert FROM \"90410203-4b4f-4a65-9...\n                              ^\nHINT:  Perhaps you meant to reference the column \"90410203-4b4f-4a65-9015-1fca2792e04d.Datum\".\n\n[SQL: SELECT * FROM (SELECT datum, wert FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" LIMIT 1) AS blah LIMIT 32001 ;]\n(Background on this error at: https://sqlalche.me/e/14/f405)"
+        ],
+        "info": {
+          "statement": [
+            "SELECT * FROM (SELECT datum, wert FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" LIMIT 1) AS blah LIMIT 32001 ;"
+          ],
+          "params": [
+            {}
+          ],
+          "orig": [
+            "column \"datum\" does not exist\nLINE 1: SELECT * FROM (SELECT datum, wert FROM \"90410203-4b4f-4a65-9...\n                              ^\nHINT:  Perhaps you meant to reference the column \"90410203-4b4f-4a65-9015-1fca2792e04d.Datum\".\n"
+          ]
+        },
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "sql_korrigiert": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT \"Datum\", \"Wert\" FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" LIMIT 1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "success": true,
+      "result": {
+        "sql": "SELECT \"Datum\", \"Wert\" FROM \"90410203-4b4f-4a65-9015-1fca2792e04d\" LIMIT 1",
+        "records": [
+          {
+            "Datum": "2026-01-01T00:00+0100",
+            "Wert": "3.82"
+          }
+        ],
+        "fields": [
+          {
+            "id": "Datum",
+            "type": "text"
+          },
+          {
+            "id": "Wert",
+            "type": "text"
+          }
+        ]
+      }
+    }
+  },
+  "filter_feld": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "35c97bec-f8de-4521-814e-704dc98f71a2",
+      "filters": "{\"Beschlussnr\": \"3803/2026\"}",
+      "limit": "1"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "error": {
+        "filters": [
+          "invalid value \"Beschlussnr\""
+        ],
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "filter_feld_korrigiert": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "35c97bec-f8de-4521-814e-704dc98f71a2",
+      "filters": "{\"Beschlussnummer\": \"3803/2026\"}",
+      "limit": "1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "success": true,
+      "result": {
+        "filters": {
+          "Beschlussnummer": "3803/2026"
+        },
+        "include_total": true,
+        "limit": 1,
+        "records_format": "objects",
+        "resource_id": "35c97bec-f8de-4521-814e-704dc98f71a2",
+        "total_estimation_threshold": null,
+        "records": [
+          {
+            "_id": 13881,
+            "Titel": "Stadtkanzlei, Ersatzwahl eines Mitglieds der Kreisschulbehörde Glattal für den Rest der Amtsdauer 2026–2030, stille Wahl von Ahu Sommer-Koeken",
+            "Beschlussnummer": "3803/2026",
+            "Beschlussdatum": "2026-10-28",
+            "Federfuhrendes Departement": "Stadtkanzlei (SKZ)",
+            "Link": "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/politik-und-recht/stadtratsbeschluesse/2026/10/stzh-strb-2026-3803.html"
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int"
+          },
+          {
+            "id": "Titel",
+            "type": "text"
+          },
+          {
+            "id": "Beschlussnummer",
+            "type": "text"
+          },
+          {
+            "id": "Beschlussdatum",
+            "type": "text"
+          },
+          {
+            "id": "Federfuhrendes Departement",
+            "type": "text"
+          },
+          {
+            "id": "Link",
+            "type": "text"
+          }
+        ],
+        "_links": {
+          "start": "/api/3/action/datastore_search?resource_id=35c97bec-f8de-4521-814e-704dc98f71a2&filters=%7B%22Beschlussnummer%22%3A+%223803%2F2026%22%7D&limit=1",
+          "next": "/api/3/action/datastore_search?resource_id=35c97bec-f8de-4521-814e-704dc98f71a2&filters=%7B%22Beschlussnummer%22%3A+%223803%2F2026%22%7D&limit=1&offset=1"
+        },
+        "total": 2,
+        "total_was_estimated": false
+      }
+    }
+  },
+  "aktion_unbekannt": {
+    "aktion": "datastore_serach",
+    "parameter": {},
+    "status": 400,
+    "body": "Fehlerhafte Anfrage - Action name not known: datastore_serach"
+  }
+}
