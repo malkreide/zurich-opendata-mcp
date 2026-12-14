@@ -20,32 +20,32 @@ diese Aufzeichnung angeht.
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_list?all_fields=true`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** vollstaendig, 21 Kategorien
-- **Groesse:** 11837 B
-- **SHA-256:** `da352ba56ece34e674dc923578839a0337d934a4099ef7e73a2e5404097a997a`
+- **Groesse:** 11839 B
+- **SHA-256:** `76f3d89d76efcc308dd8d431f91f5cba70f0534176709a97305684b63cc13ca7`
 
 ## `ckan_group_show.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_show?id=mobilitat&include_datasets=true`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Kategorie «mobilitat»; `packages` auf die ersten 3 von 10 gekuerzt, `package_count` unveraendert
-- **Groesse:** 24271 B
-- **SHA-256:** `cd022e0d9aba27d59f21880073123d48c12a7a6952f2796e711d09784746ebef`
+- **Groesse:** 21591 B
+- **SHA-256:** `06b2ad2e9b2938523b1015bb0063bd5e9bd98f2444e7f53cd28a6eb4b605707e`
 
 ## `ckan_package_search.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_search?q=verkehr&rows=3`
 - **Aufgezeichnet:** 2026-12-14
-- **Auswahl:** Suche «verkehr» mit explizitem rows=3; `count` ist der echte Gesamtbestand der Suche (89), `results` sind 3
-- **Groesse:** 99889 B
-- **SHA-256:** `f10f494c32eb3cbdde253a4bd340b8dcafe165267661f18076cd4e0c270da8e7`
+- **Auswahl:** Suche «verkehr» mit explizitem rows=3; `count` ist der echte Gesamtbestand der Suche (107), `results` sind 3
+- **Groesse:** 39418 B
+- **SHA-256:** `073c60b918fe92e32ae40a5ce029ed4d0bbed013b73c6d3137f866ecdcc7ec13`
 
 ## `ckan_package_search_no_rows.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_search?q=verkehr (ohne rows)`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** nur die beiden Zahlen: wie viele es gibt und wie viele ohne `rows` kommen. Der Beleg dafuer, dass das Weglassen des Parameters eine willkuerliche Teilmenge liefert und keine Vollmenge
-- **Groesse:** 36 B
-- **SHA-256:** `2eeaea6fdc7734f14efd9017c67ff6a19cca62edd8c5685a7310bb190b07805c`
+- **Groesse:** 37 B
+- **SHA-256:** `4b67bcdf5ccc5bae482e6ef9d3efe652a9b5b4d28706b282f604efdb048fd944`
 
 ## `ckan_datastore_sql.json`
 
@@ -99,6 +99,6 @@ diese Aufzeichnung angeht.
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_show, /datastore_search, /datastore_search_sql (Parameter je Fall in der Datei)`
 - **Aufgezeichnet:** 2026-12-14
-- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); vollstaendig, Status und Antwortkoerper
-- **Groesse:** 13905 B
-- **SHA-256:** `e1a25f9b64952adf174340371e2997122d5eeff9bcb9be095e65470fd9e0a20e`
+- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource per CTE (404) und als Unterabfrage (200); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 19670 B
+- **SHA-256:** `51bcb2fad8212f2a79002f72135bdc874dfb438621c5dc0ff52fab2bfd33e1fd`

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+import httpx
 import sqlparse
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,7 +13,7 @@ from sqlparse import sql as sqltree
 from sqlparse import tokens as T
 
 from ..app import mcp
-from ..formatters import handle_api_error
+from ..formatters import ckan_refusal_reason, handle_api_error
 from ..http_client import ckan_request
 
 # Was der Aufrufer nach einem 404 prüfen kann (gemessen 2026-12-14,
@@ -20,8 +21,8 @@ from ..http_client import ckan_request
 # gleich auf eine unbekannte ID, einen Datensatznamen und eine Ressource, die im
 # Katalog steht, aber nicht im DataStore liegt. `datastore_search_sql` trennt:
 # 404 für eine ID, die CKAN nicht kennt, 409 «relation … does not exist» für
-# eine Ressource ausserhalb des DataStore; einen Namen statt einer ID lässt
-# `_validate_select_only` gar nicht erst durch.
+# eine Ressource ausserhalb des DataStore (Rat dazu: `_sql_invalid_advice`);
+# einen Namen statt einer ID lässt `_validate_select_only` gar nicht erst durch.
 _QUERY_NOT_FOUND = (
     "CKAN antwortet so auf drei Fälle: eine ID, die es nicht gibt; einen Datensatznamen "
     "statt einer Ressourcen-ID; und eine Ressource, die im Katalog steht, aber nicht im "
@@ -38,6 +39,38 @@ _SQL_NOT_FOUND = (
 _RESOURCE_ID = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
 )
+
+# «relation "<id>" does not exist» erreicht nur eine Ressource, die im Katalog
+# steht (gemessen 2026-12-14, tests/fixtures/ckan_nicht_gefunden.json): Jeden
+# Tabellennamen prüft CKAN vor der Abfrage als Ressource, und zwar exakt — eine
+# unbekannte oder gross geschriebene ID beantwortet es mit 404, auch im JOIN
+# neben einer bekannten, ebenso den Namen eines CTE. Bis zur Datenbank kommt
+# nur eine Ressource ohne Tabelle, CSV wie parquet, und im JOIN nennt die
+# Absage genau sie. Eine andere Relation als eine Ressourcen-ID bekommt den
+# Rat nicht: Dass es sie im Katalog gibt, wäre dann nicht belegt.
+_UNDEFINED_TABLE = re.compile(
+    rf'UndefinedTable\) relation "({_RESOURCE_ID.pattern})" does not exist', re.IGNORECASE
+)
+
+
+def _sql_invalid_advice(e: Exception) -> str:
+    """Rat zu einem 409 von ``datastore_search_sql``, wo die Begründung mehr hergibt.
+
+    Wirkt nur dort: ``handle_api_error`` setzt ``invalid`` allein nach einem
+    409 ein. Die Typprüfung bleibt trotzdem — ein Timeout hat keine Antwort.
+    """
+    reason = ckan_refusal_reason(e.response) if isinstance(e, httpx.HTTPStatusError) else None
+    match = _UNDEFINED_TABLE.search(reason or "")
+    if not match:
+        return ""
+    return (
+        f"Die Ressource {match.group(1)} steht im Katalog, liegt aber nicht im DataStore. "
+        "Per SQL abfragen lassen sich nur Ressourcen, die zurich_get_dataset mit "
+        "«✔ DataStore» markiert; die übrigen führt es unter «Ressourcen / Downloads» mit "
+        "ihrer URL. Daraus also nicht schliessen, dass es die Daten nicht gibt."
+    )
+
+
 # Keywords that end a FROM clause: after them a comma separates columns or
 # rows, not relations.
 _CLAUSE_END = ("GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET", "WINDOW", "FETCH", "FOR")
@@ -353,4 +386,6 @@ async def zurich_datastore_sql(params: DatastoreSqlInput) -> str:
         return "\n".join(lines)
 
     except Exception as e:
-        return handle_api_error(e, "SQL-Abfrage", not_found=_SQL_NOT_FOUND)
+        return handle_api_error(
+            e, "SQL-Abfrage", not_found=_SQL_NOT_FOUND, invalid=_sql_invalid_advice(e)
+        )

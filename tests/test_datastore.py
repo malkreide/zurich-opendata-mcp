@@ -7,6 +7,9 @@ in test_server.py; these cover the HTTP round-trip and rendering for both
 
 from __future__ import annotations
 
+import json
+import re
+
 import httpx
 import pytest
 import respx
@@ -333,6 +336,131 @@ async def test_sql_404_names_an_unknown_id():
     assert "CKAN kennt eine der Ressourcen-IDs in der Abfrage nicht." in result
 
 
+# ─── HTTP 409 «relation … does not exist»: im Katalog, nicht im DataStore ────
+
+_UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+_UNDEFINED = re.compile(r'\(psycopg2\.errors\.UndefinedTable\) relation "(.+)" does not exist')
+
+
+def _catalog(rec: dict) -> dict[str, dict]:
+    return {r["id"]: r for r in rec["katalog"]["body"]["result"]["resources"]}
+
+
+def test_recorded_sql_reaches_the_database_only_for_catalogue_resources():
+    """Die Prämisse des Rats zu «relation … does not exist», an der Aufzeichnung
+    geprüft (ckan_nicht_gefunden.json): CKAN prüft jede Ressourcen-ID einer
+    SQL-Abfrage, bevor die Datenbank sie sieht, und zwar exakt. Kennt es eine
+    nicht — auch nur in anderer Schreibweise —, antwortet es 404; liegt eine
+    bekannte nicht im DataStore, 409 mit genau ihr als Relation; sonst 200.
+    """
+    rec = fixture_json("ckan_nicht_gefunden")
+    catalog = _catalog(rec)
+    statuses = set()
+    named_formats = set()
+    for key, case in rec.items():
+        if case["aktion"] != "datastore_search_sql" or key == "sql_cte":
+            continue
+        tables = _UUID.findall(case["parameter"]["sql"])
+        unknown = [t for t in tables if t not in catalog]
+        outside = [t for t in tables if t in catalog and not catalog[t]["datastore_active"]]
+        statuses.add(case["status"])
+        if unknown:
+            assert case["status"] == 404, key
+        elif outside:
+            assert case["status"] == 409, key
+            first_line = case["body"]["error"]["query"][0].splitlines()[0]
+            relation = _UNDEFINED.fullmatch(first_line)
+            assert relation and relation.group(1) in outside, key
+            named_formats.add(str(catalog[relation.group(1)]["format"]).upper())
+        else:
+            assert case["status"] == 200, key
+    assert statuses == {200, 404, 409}
+    # Nicht an CSV gebunden, und «exakt» heisst: Die gross geschriebene ID
+    # gehört zu einer Ressource im DataStore, CKAN kennt sie trotzdem nicht.
+    assert "CSV" in named_formats and len(named_formats) > 1
+    (upper,) = _UUID.findall(rec["sql_im_datastore_grossgeschrieben"]["parameter"]["sql"])
+    assert upper not in catalog and catalog[upper.lower()]["datastore_active"]
+    # Jeder Tabellenname zählt, auch der eines CTE: als Unterabfrage 200.
+    assert rec["sql_cte"]["status"] == 404
+    assert rec["sql_unterabfrage"]["status"] == 200
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sql_nicht_im_datastore",
+        "sql_andere_datei_nicht_im_datastore",
+        "sql_join_mit_ressource_ausserhalb",
+    ],
+)
+@respx.mock
+async def test_sql_outside_the_datastore_says_the_resource_exists(key):
+    """Die aufgezeichneten 409 für Ressourcen, die im Katalog stehen und nur
+    keine Tabelle im DataStore haben — CSV, parquet, im JOIN neben einer, die
+    eine hat. Bis hierher schloss die Meldung mit «die Anfrage so ändern, dass
+    sie behebt, was die Begründung nennt», und die nennt eine Relation, die es
+    nicht gibt: Das Modell suchte einen Tippfehler in einer richtigen ID."""
+    rec = fixture_json("ckan_nicht_gefunden")
+    recorded = rec[key]
+    sql = recorded["parameter"]["sql"]
+    catalog = _catalog(rec)
+    (outside,) = [t for t in _UUID.findall(sql) if not catalog[t]["datastore_active"]]
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=sql))
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert f"Die Ressource {outside} steht im Katalog, liegt aber nicht im DataStore." in result
+    assert "zurich_get_dataset mit «✔ DataStore» markiert" in result
+    assert "«Ressourcen / Downloads» mit ihrer URL" in result
+    assert result.endswith("Daraus also nicht schliessen, dass es die Daten nicht gibt.")
+    assert "Die Anfrage so ändern" not in result
+
+
+@pytest.mark.parametrize("key", ["sql_syntax", "sql_spalte"])
+@respx.mock
+async def test_other_sql_409s_keep_the_general_advice(key):
+    recorded = fixture_json("ckan_ungueltige_anfragen")[key]
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=recorded["parameter"]["sql"]))
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert result.endswith("Die Anfrage so ändern, dass sie behebt, was die Begründung nennt.")
+
+
+@respx.mock
+async def test_undefined_relation_that_is_no_resource_id_gets_no_advice():
+    """Abgeleitet, nicht aufgezeichnet: die Absage für die CSV ausserhalb des
+    DataStore, mit einem Namen statt ihrer ID als Relation. Über CKAN ist das
+    nicht zu erreichen — es prüft jeden Tabellennamen als Ressource, auch den
+    eines CTE (sql_cte: 404). Kommt es doch, wäre nicht belegt, dass der Name
+    im Katalog steht, und die Meldung behauptet es nicht."""
+    recorded = fixture_json("ckan_nicht_gefunden")["sql_nicht_im_datastore"]
+    sql = recorded["parameter"]["sql"]
+    (resource_id,) = _UUID.findall(sql)
+    body = json.loads(json.dumps(recorded["body"]).replace(resource_id, "messwerte"))
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=body))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=sql))
+
+    assert 'relation "messwerte" does not exist' in result
+    assert result.endswith("Die Anfrage so ändern, dass sie behebt, was die Begründung nennt.")
+    assert "steht im Katalog" not in result
+
+
+@respx.mock
+async def test_sql_timeout_has_no_response_to_read():
+    """Ein Timeout hat keine Antwort, aus der sich ein Rat lesen liesse. Der
+    Rat wird trotzdem vor ``handle_api_error`` berechnet und darf daran nicht
+    scheitern."""
+    respx.get(_SQL).mock(side_effect=httpx.ReadTimeout("zu langsam"))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=f"SELECT * FROM {_AIR}"))
+
+    assert result == "Fehler bei SQL-Abfrage: Zeitüberschreitung. Bitte erneut versuchen."
+
+
 @pytest.mark.live
 async def test_live_404_premise_still_holds():
     """Drift-Alarm für die Prämisse der 404-Ratschläge, mit Positivkontrolle.
@@ -363,6 +491,18 @@ async def test_live_404_premise_still_holds():
     )
     assert by_sql.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
     assert "UndefinedTable" in by_sql
+    assert f"Die Ressource {download} steht im Katalog" in by_sql, by_sql
+
+    # Positivkontrolle per SQL, dann dieselbe ID gross geschrieben: CKAN prüft
+    # die IDs exakt, bevor die Datenbank sie sieht. Hält das nicht mehr, kann
+    # «relation … does not exist» auch eine ID meinen, die CKAN nicht kennt.
+    indexed_sql = f'SELECT "_id" FROM "{indexed}" LIMIT 1'
+    ok_sql = await zurich_datastore_sql(DatastoreSqlInput(sql=indexed_sql))
+    assert ok_sql.startswith("## SQL-Ergebnis: 1 Zeilen"), ok_sql
+    upper = await zurich_datastore_sql(
+        DatastoreSqlInput(sql=indexed_sql.replace(indexed, indexed.upper()))
+    )
+    assert upper.startswith("Fehler bei SQL-Abfrage: HTTP 404 von data.stadt-zuerich.ch: «"), upper
 
 
 @pytest.mark.live

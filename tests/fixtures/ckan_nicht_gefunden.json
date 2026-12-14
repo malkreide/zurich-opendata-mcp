@@ -495,5 +495,156 @@
         ]
       }
     }
+  },
+  "sql_andere_datei_nicht_im_datastore": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT * FROM \"787c92cf-724a-45cd-b6fc-210c57864707\" LIMIT 1"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "query": [
+          "(psycopg2.errors.UndefinedTable) relation \"787c92cf-724a-45cd-b6fc-210c57864707\" does not exist\nLINE 1: SELECT * FROM (SELECT * FROM \"787c92cf-724a-45cd-b6fc-210c57...\n                                     ^\n\n[SQL: SELECT * FROM (SELECT * FROM \"787c92cf-724a-45cd-b6fc-210c57864707\" LIMIT 1) AS blah LIMIT 32001 ;]\n(Background on this error at: https://sqlalche.me/e/14/f405)"
+        ],
+        "info": {
+          "statement": [
+            "SELECT * FROM (SELECT * FROM \"787c92cf-724a-45cd-b6fc-210c57864707\" LIMIT 1) AS blah LIMIT 32001 ;"
+          ],
+          "params": [
+            {}
+          ],
+          "orig": [
+            "relation \"787c92cf-724a-45cd-b6fc-210c57864707\" does not exist\nLINE 1: SELECT * FROM (SELECT * FROM \"787c92cf-724a-45cd-b6fc-210c57...\n                                     ^\n"
+          ]
+        },
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "sql_join_mit_ressource_ausserhalb": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT a.\"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" a JOIN \"f873cc29-96ac-4b2f-b175-f733513e4012\" b ON true LIMIT 1"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "query": [
+          "(psycopg2.errors.UndefinedTable) relation \"f873cc29-96ac-4b2f-b175-f733513e4012\" does not exist\nLINE 1: ...01b4-a18a-4076-b0a4-a88708f6f6e2\" AS a INNER JOIN \"f873cc29-...\n                                                             ^\n\n[SQL: SELECT * FROM (SELECT a._id FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" AS a INNER JOIN \"f873cc29-96ac-4b2f-b175-f733513e4012\" AS b ON TRUE LIMIT 1) AS blah LIMIT 32001 ;]\n(Background on this error at: https://sqlalche.me/e/14/f405)"
+        ],
+        "info": {
+          "statement": [
+            "SELECT * FROM (SELECT a._id FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" AS a INNER JOIN \"f873cc29-96ac-4b2f-b175-f733513e4012\" AS b ON TRUE LIMIT 1) AS blah LIMIT 32001 ;"
+          ],
+          "params": [
+            {}
+          ],
+          "orig": [
+            "relation \"f873cc29-96ac-4b2f-b175-f733513e4012\" does not exist\nLINE 1: ...01b4-a18a-4076-b0a4-a88708f6f6e2\" AS a INNER JOIN \"f873cc29-...\n                                                             ^\n"
+          ]
+        },
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "sql_join_mit_unbekannter": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT a.\"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" a JOIN \"00000000-0000-0000-0000-000000000000\" b ON true LIMIT 1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_join_im_datastore": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT a.\"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" a JOIN \"89b2179c-19a5-41dc-baac-3ee3d6a42927\" b ON true LIMIT 1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "success": true,
+      "result": {
+        "sql": "SELECT a.\"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" a JOIN \"89b2179c-19a5-41dc-baac-3ee3d6a42927\" b ON true LIMIT 1",
+        "records": [
+          {
+            "_id": 1
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int4"
+          }
+        ]
+      }
+    }
+  },
+  "sql_im_datastore_grossgeschrieben": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT * FROM \"E9AF01B4-A18A-4076-B0A4-A88708F6F6E2\" LIMIT 1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_cte": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "WITH erste AS (SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1) SELECT * FROM erste"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_unterabfrage": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT s.\"_id\" FROM (SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1) s"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "success": true,
+      "result": {
+        "sql": "SELECT s.\"_id\" FROM (SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1) s",
+        "records": [
+          {
+            "_id": 1
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int4"
+          }
+        ]
+      }
+    }
   }
 }
