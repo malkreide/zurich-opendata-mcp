@@ -388,19 +388,19 @@ def record() -> int:
             }
             for res in package.get("resources", [])
         ]
-        indexed = next((res["id"] for res in resources if res["datastore_active"]), None)
-        download = next(
-            (
-                res["id"]
-                for res in resources
-                if not res["datastore_active"] and str(res["format"]).upper() == "CSV"
-            ),
-            None,
-        )
-        if not indexed or not download:
+        in_store = [res["id"] for res in resources if res["datastore_active"]]
+        outside = [res for res in resources if not res["datastore_active"]]
+        indexed = in_store[0] if in_store else None
+        indexed2 = in_store[1] if len(in_store) > 1 else None
+        download = next((r["id"] for r in outside if str(r["format"]).upper() == "CSV"), None)
+        # Eine Datei in anderem Format: Der Hinweis zu «relation … does not
+        # exist» darf nicht an CSV haengen, wenn CKAN gar nicht danach fragt.
+        other = next((r["id"] for r in outside if str(r["format"]).upper() != "CSV"), None)
+        if not (indexed and indexed2 and download and other):
             raise SystemExit(
-                f"package_show {NF_DATASET}: keine Ressource im DataStore oder keine CSV "
-                "ausserhalb davon — einen anderen Datensatz waehlen."
+                f"package_show {NF_DATASET}: weniger als zwei Ressourcen im DataStore, keine "
+                "CSV oder keine Datei anderen Formats ausserhalb davon — einen anderen "
+                "Datensatz waehlen."
             )
         not_found: dict[str, object] = {
             "katalog": {
@@ -450,6 +450,61 @@ def record() -> int:
                 {"sql": f'SELECT * FROM "{indexed}" LIMIT 1'},
                 200,
             ),
+            # Wann CKAN «relation … does not exist» meldet. Die Ressourcen-IDs
+            # prueft CKAN vor der Abfrage, und zwar exakt: dieselbe ID gross
+            # geschrieben ist ihm unbekannt (404), ebenso im JOIN neben einer
+            # bekannten. Bis zur Datenbank kommt nur, was im Katalog steht —
+            # ob als CSV oder in anderem Format; im JOIN nennt die Absage genau
+            # die Ressource ausserhalb. Der JOIN zweier Ressourcen im DataStore
+            # ist die Positivkontrolle dazu.
+            (
+                "sql_andere_datei_nicht_im_datastore",
+                "datastore_search_sql",
+                {"sql": f'SELECT * FROM "{other}" LIMIT 1'},
+                409,
+            ),
+            (
+                "sql_join_mit_ressource_ausserhalb",
+                "datastore_search_sql",
+                {"sql": f'SELECT a."_id" FROM "{indexed}" a JOIN "{download}" b ON true LIMIT 1'},
+                409,
+            ),
+            (
+                "sql_join_mit_unbekannter",
+                "datastore_search_sql",
+                {"sql": f'SELECT a."_id" FROM "{indexed}" a JOIN "{NF_NIL}" b ON true LIMIT 1'},
+                404,
+            ),
+            (
+                "sql_join_im_datastore",
+                "datastore_search_sql",
+                {"sql": f'SELECT a."_id" FROM "{indexed}" a JOIN "{indexed2}" b ON true LIMIT 1'},
+                200,
+            ),
+            (
+                "sql_im_datastore_grossgeschrieben",
+                "datastore_search_sql",
+                {"sql": f'SELECT * FROM "{indexed.upper()}" LIMIT 1'},
+                404,
+            ),
+            # Als Ressource prueft CKAN jeden Tabellennamen, auch den eines
+            # CTE: Derselbe Ausschnitt als Unterabfrage geht durch, als CTE
+            # nicht. Ein Name, der keine Ressourcen-ID ist, erreicht die
+            # Datenbank also nicht.
+            (
+                "sql_cte",
+                "datastore_search_sql",
+                {
+                    "sql": f'WITH erste AS (SELECT "_id" FROM "{indexed}" LIMIT 1) SELECT * FROM erste'
+                },
+                404,
+            ),
+            (
+                "sql_unterabfrage",
+                "datastore_search_sql",
+                {"sql": f'SELECT s."_id" FROM (SELECT "_id" FROM "{indexed}" LIMIT 1) s'},
+                200,
+            ),
         ]
         not_found.update({key: capture(c, key, *case) for key, *case in cases})
         write(
@@ -461,7 +516,11 @@ def record() -> int:
             "id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt "
             "Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV "
             "ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore "
-            "(200); vollstaendig, Status und Antwortkoerper",
+            "(200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit "
+            "ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im "
+            "DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource "
+            "per CTE (404) und als Unterabfrage (200); vollstaendig, Status und "
+            "Antwortkoerper",
         )
 
     _write_provenance(recorded_at, entries)
