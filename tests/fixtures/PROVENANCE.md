@@ -28,8 +28,8 @@ diese Aufzeichnung angeht.
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_show?id=mobilitat&include_datasets=true`
 - **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Kategorie «mobilitat»; `packages` auf die ersten 3 von 10 gekuerzt, `package_count` unveraendert
-- **Groesse:** 21591 B
-- **SHA-256:** `06b2ad2e9b2938523b1015bb0063bd5e9bd98f2444e7f53cd28a6eb4b605707e`
+- **Groesse:** 15655 B
+- **SHA-256:** `a7a6f35ff22a3a62c2953a9c0ab2c11122ae6396609d9b84fbf614a888e9c2ba`
 
 ## `ckan_package_search.json`
 
@@ -99,6 +99,6 @@ diese Aufzeichnung angeht.
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_show, /datastore_search, /datastore_search_sql (Parameter je Fall in der Datei)`
 - **Aufgezeichnet:** 2026-12-14
-- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource per CTE (404) und als Unterabfrage (200); vollstaendig, Status und Antwortkoerper
-- **Groesse:** 19670 B
-- **SHA-256:** `51bcb2fad8212f2a79002f72135bdc874dfb438621c5dc0ff52fab2bfd33e1fd`
+- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource per CTE (404) und als Unterabfrage (200), ein CTE, der nicht gelesen wird (200), und einer, der verschachtelt, im JOIN und rekursiv gelesen wird (je 404); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 21856 B
+- **SHA-256:** `dd0e8d42cb7876d3328cb445b0f749b27b87dcc013c3d3f0a5f0fd1c2f8f69e4`

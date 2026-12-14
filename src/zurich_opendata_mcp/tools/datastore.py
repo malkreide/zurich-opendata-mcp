@@ -105,22 +105,31 @@ def _defined_ctes(group: sqltree.TokenList) -> set[str]:
     return names
 
 
-def _check_relation(ref: sqltree.Token, ctes: set[str], foreign: list[str]) -> None:
-    """The token where a FROM list names a relation: a resource table, a CTE,
-    or a subquery. Anything else is refused."""
+def _check_relation(
+    ref: sqltree.Token, ctes: set[str], foreign: list[str], cte_reads: list[str]
+) -> None:
+    """The token where a FROM list names a relation: a resource table or a
+    subquery. Anything else is refused — a CTE as well, but on its own list:
+    CKAN checks every name read as a table as a resource id, a CTE's too, and
+    answers 404 «Nicht gefunden» (measured 2026-12-14,
+    tests/fixtures/ckan_nicht_gefunden.json). A CTE that is defined but never
+    read goes through."""
     if isinstance(ref, sqltree.Parenthesis) and _starts_query(ref):
-        _walk(ref, ctes, foreign, in_function=False)
+        _walk(ref, ctes, foreign, cte_reads, in_function=False)
         return
     name: str | None = None
     if isinstance(ref, sqltree.Identifier):
         subquery = next((t for t in ref.tokens if isinstance(t, sqltree.Parenthesis)), None)
         if subquery is not None and _starts_query(subquery):
-            _walk(subquery, ctes, foreign, in_function=False)
+            _walk(subquery, ctes, foreign, cte_reads, in_function=False)
             return
         plain = subquery is None and not any(isinstance(t, sqltree.Function) for t in ref.tokens)
         if plain and ref.get_parent_name() is None:
             name = ref.get_real_name()
-    if name and (name.lower() in ctes or _RESOURCE_ID.fullmatch(name)):
+    if name and _RESOURCE_ID.fullmatch(name):
+        return
+    if name and name.lower() in ctes:
+        cte_reads.append(str(ref).split()[0][:40])
         return
     # A schema-qualified name, a table function, a keyword sqlparse did not
     # group (`user`, `role`, `session` are relation names to PostgreSQL), a
@@ -131,7 +140,11 @@ def _check_relation(ref: sqltree.Token, ctes: set[str], foreign: list[str]) -> N
 
 
 def _walk(
-    group: sqltree.TokenList, inherited: set[str], foreign: list[str], in_function: bool
+    group: sqltree.TokenList,
+    inherited: set[str],
+    foreign: list[str],
+    cte_reads: list[str],
+    in_function: bool,
 ) -> None:
     """Find every relation `group` reads.
 
@@ -165,26 +178,27 @@ def _walk(
         elif expect and word in ("LATERAL", "ONLY"):
             pass
         elif expect:
-            _check_relation(tok, ctes, foreign)
+            _check_relation(tok, ctes, foreign, cte_reads)
             expect = False
         elif isinstance(tok, sqltree.Function):
-            _walk(tok, ctes, foreign, in_function=True)
+            _walk(tok, ctes, foreign, cte_reads, in_function=True)
         elif isinstance(tok, sqltree.Parenthesis):
-            _walk(tok, ctes, foreign, in_function and not _starts_query(tok))
+            _walk(tok, ctes, foreign, cte_reads, in_function and not _starts_query(tok))
         elif isinstance(tok, sqltree.TokenList):
-            _walk(tok, ctes, foreign, in_function)
+            _walk(tok, ctes, foreign, cte_reads, in_function)
         prev = tok
 
     for tok in _meaningful(group):
         visit(tok)
 
 
-def _foreign_tables(statement: sqltree.Statement) -> list[str]:
-    """Every relation the statement reads that is neither a DataStore resource
-    nor a CTE it defines itself."""
+def _refused_reads(statement: sqltree.Statement) -> tuple[list[str], list[str]]:
+    """Every relation the statement reads that is no DataStore resource: the
+    foreign ones, and apart from them the CTEs it defines itself."""
     foreign: list[str] = []
-    _walk(statement, set(), foreign, in_function=False)
-    return foreign
+    cte_reads: list[str] = []
+    _walk(statement, set(), foreign, cte_reads, in_function=False)
+    return foreign, cte_reads
 
 
 def _validate_select_only(sql: str) -> str | None:
@@ -203,20 +217,27 @@ def _validate_select_only(sql: str) -> str | None:
         )
     if statements[0].get_type() != "SELECT":
         return (
-            "Fehler: Nur SELECT-Abfragen sind erlaubt (CTEs mit WITH … SELECT "
-            "ebenfalls). DROP, INSERT, UPDATE, DELETE und andere Statements "
-            "sind nicht gestattet."
+            "Fehler: Nur SELECT-Abfragen sind erlaubt. DROP, INSERT, UPDATE, "
+            "DELETE und andere Statements sind nicht gestattet."
         )
     # A single SELECT can still read any relation the database role sees —
     # `… UNION SELECT … FROM pg_user`. CKAN checks table permissions itself;
     # this keeps the tool to what it is for, and says so before any request.
-    foreign = _foreign_tables(statements[0])
+    foreign, cte_reads = _refused_reads(statements[0])
     if foreign:
         return (
             "Fehler: Abfragen dürfen nur DataStore-Ressourcen lesen. Tabellen "
             'werden als Ressourcen-ID in Anführungszeichen angegeben, z. B. FROM "<uuid>"; '
             "die IDs liefert zurich_get_dataset. Nicht erlaubt: "
             + ", ".join(list(dict.fromkeys(foreign))[:3])
+        )
+    if cte_reads:
+        return (
+            "Fehler: Ein CTE lässt sich hier nicht als Tabelle lesen. CKAN prüft jeden "
+            "Tabellennamen als Ressourcen-ID, auch den eines CTE, und antwortet auf jeden "
+            "anderen Namen mit 404 «Nicht gefunden». Denselben Ausschnitt als Unterabfrage "
+            "schreiben: FROM (SELECT …) AS name. Als CTE gelesen: "
+            + ", ".join(list(dict.fromkeys(cte_reads))[:3])
         )
     return None
 
@@ -350,6 +371,8 @@ async def zurich_datastore_sql(params: DatastoreSqlInput) -> str:
     Ermöglicht komplexe Abfragen mit JOINs, UNION, GROUP BY, Aggregationen etc.
     Nur SELECT-Abfragen sind erlaubt, und nur auf DataStore-Ressourcen: Jede
     Tabelle ist eine Ressourcen-ID in Anführungszeichen (aus zurich_get_dataset).
+    Zwischenergebnisse als Unterabfrage schreiben, FROM (SELECT …) AS name: Den
+    Namen eines CTE prüft CKAN ebenfalls als Ressourcen-ID und weist ihn ab.
 
     Returns:
         JSON-Ergebnisse der SQL-Abfrage

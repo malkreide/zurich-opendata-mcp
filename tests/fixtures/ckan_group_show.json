@@ -121,16 +121,16 @@
       "version": "1"
     },
     {
-      "author": "Dienstabteilung Verkehr, Sicherheitsdepartement",
+      "author": "Grundlagen + Strategien, Tiefbauamt, Tiefbau- und Entsorgungsdepartement",
       "author_email": null,
-      "creator_user_id": "d2e1adfa-4bdb-4022-a3b9-6d56ffbb9f31",
-      "dataQuality": "Siehe Bemerkungen",
+      "creator_user_id": "fb87ce0e-e695-45b6-8017-eeb36a2952ab",
+      "dataQuality": "",
       "dataType": [
         "Einzeldaten"
       ],
-      "dateFirstPublished": "13.03.2020",
+      "dateFirstPublished": "",
       "dateLastUpdated": "14.12.2026",
-      "id": "6212fd20-e816-4828-a67f-90f057f25ddb",
+      "id": "31124921-4783-411d-b0c0-8bbf001ff748",
       "isopen": true,
       "legalInformation": "",
       "license_id": "cc-zero",
@@ -138,12 +138,12 @@
       "license_url": "http://www.opendefinition.org/licenses/cc-zero",
       "maintainer": "Open Data Zürich",
       "maintainer_email": "opendata@zuerich.ch",
-      "metadata_created": "2020-03-11T12:06:00.811855",
-      "metadata_modified": "2026-12-14T10:51:32.008114",
-      "name": "sid_dav_verkehrszaehlung_miv_od2031",
-      "notes": "Die hier verfügbaren Datensätze beinhalten die **täglich aktualisierten** Messwerte zum motorisierten Individualverkehr (MIV) in der Stadt Zürich, welche von den zahlreichen Zählstellen der Dienstabteilung Verkehr (DAV) gemessen wurden.\n\nDie Aktualisierung beinhaltet jeweils die Daten vom **Vortag**. Bis spätestens 07:00 Uhr morgens sind die neuesten Daten des Vortags verfügbar.\n\nZu einer Zählstelle gehören mehrere Messstellen, welche wiederum Messungen mit sogenannten Detektoren vornehmen. In den vorliegenden Datensätzen sind die Messwerte pro Zählstelle enthalten. Für jede Zählstelle gibt es einen detaillierten PDF-Situationsplan in der Datei \"Zaehlstellen_Detail.zip\", welcher u.a. die genaue Lage der Detektoren anzeigt.",
-      "num_resources": 17,
-      "num_tags": 11,
+      "metadata_created": "2026-12-02T06:44:53.477225",
+      "metadata_modified": "2026-12-14T11:28:56.444886",
+      "name": "geo_oeffentlich_zugaengliche_parkhaeuser",
+      "notes": "Der Datensatz umfasst alle Parkhäuser auf dem Gebiet der Stadt Zürich, die Kunden und / oder Besuchern öffentlich zugängliche Parkplätze anbieten. Die Daten werden alle zwei Jahre manuell erhoben (2015, 2017, 2019 ...) und in der Datenbank nachgeführt. Die Daten sind somit nicht tagesaktuell und es bestehen auch keine Angaben über die Belegung der Parkfelder. Einzelne Parkfelder können zudem kurzfristig ummarkiert oder beispielsweise infolge von Baumassnahmen nicht zugänglich sein. \n\n**Zweck**: Parkraumplanung, für Statistisches Jahrbuch / STIP, für Controlling &quot;Stadtverkehr 2025&quot;, für Bilanzierung des Historischen Parkplatzkompromisses",
+      "num_resources": 9,
+      "num_tags": 7,
       "organization": {
         "id": "stadt-zurich",
         "name": "stadt-zurich",
@@ -161,17 +161,17 @@
       "relationships_as_object": [],
       "relationships_as_subject": [],
       "spatialRelationship": "Stadt Zürich",
-      "sszBemerkungen": "**Methodik**\n\nDie hier vorhandenen Datensätze weisen die Messwerte der Zählstellen für den motorisierten Individualverkehr (MIV) in der Stadt Zürich seit 2012 aus. Die Werte werden **täglich geliefert** und zeigen jeweils die Stundenwerte pro Zähhlstelle.\n\nUm die Auswertung der Zeitreihe zu erleichtern, wurden fehlende Werte (z.B. durch einen temporären Ausfall einer Zählstelle) durch imputierte Werte ersetzt. Die hier vorgenommene **Imputation** basiert auf den Messwerten zum gleichen Zeitpunkt des gleichen Wochentags aus den letzten 5 Jahren. Dazu wird ein Faktor zum jeweiligen Wert der vorher gemessenen Stunde berechnet. \n\n**Formel:**\nf(x) = (Durchschnitt der Stunde a der letzten gültigen 5 Jahre / Durchschnitt Stunde a-1h der letzten gültigen 5 Jahre)\nImputierter Wert ax = (Stundenwert a-1h) * f(x)\n\nImputationen werden nur für einzelne fehlende Stunden vorgenommen. Wenn Zählstellen länger ausgefallen sind, werden die entsprechenden Werte jeweils mit `AnzFahrzeugeStatus = Fehlend` gekennzeichnet.\n \n\n[]()\n\n**Zählstellenplan**\n\nDie [Standorte der aktuellen Zählstellen](https://www.stadtplan.stadt-zuerich.ch/zueriplan3/stadtplan.aspx#route_visible=true&basemap=Basiskarte+(Geb%C3%A4udeschr%C3%A4gansicht)&map=&scale=16000&xkoord=2682662.54323294&ykoord=1247300.4083411768&lang=&layer=Z%C3%A4hlstelle+MIV%3A%3A0&window=&selectedObject=&selectedLayer=&toggleScreen=&legacyUrlState=&drawings=)  können **interaktiv über den Stadtplan** angesehen werden. \n\nBei Bedarf können Sie auch die [Standorte der aktuellen Zählstellen (MIV) als Geodatensatz](https://data.stadt-zuerich.ch/dataset/geo_standorte_der_verkehrszaehlungen_miv) beziehen.\n\n\n\n[]()\n\n**Aufbau der Zählstellen**\n\nIm folgenden ER Modell wird beschrieben wie die Zählstellen aufgebaut sind, damit die hier zur Verfügung gestellten Zähldaten einfacher interpretiert werden können:\n\n<p align=\"center\">\n<img src=\"https://www.stadt-zuerich.ch/content/dam/web/de/politik-verwaltung/statistik-und-daten/open-government-data/bilder_nwa/datenkatalog/dav/erm_zaehlstellen_dav.png\" alt=\"ER Modell der Zählstellen\" style=\"width:85%;\" />\n</p>\n \n\n[]()\n\n**Zeitangaben**\n\nAlle **Zeitangaben** sind lokale Zeiten ([CET - Central European Time](http://www.timeanddate.com/time/zones/cet)). Das Datumsformat entspricht dem [ISO 8601 Standard](http://www.w3.org/TR/NOTE-datetime)\n\nBei der Zeitumstellung passiert folgendes:\n\n* Vorstellen von 2 auf 3 Uhr: Es fehlt eine Stunde (2 Uhr). An diesem Tag werden nur für **23 Stunden** Werte geliefert.\n* Rückstellen von 3 auf 2 Uhr: Es gibt 2 Werte für 2 Uhr. An diesem Tag werden für **25 Stunden** Werte geliefert. \n\n \n\n[]()\n\n**Disclaimer**\n\nDie Stadt Zürich stellt die Daten aus Verkehrserhebungen zur freien Nutzung zur Verfügung.\n\nDie Daten werden mit der gebotenen Sorgfalt bereitgestellt. Die Stadt Zürich übernimmt jedoch keine Gewähr für deren Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit. Es handelt sich um Rohdaten, die nicht plausibilisiert wurden. Insbesondere können die Daten aufgrund temporärer Ausfälle von Sensoren oder anderen Einflüssen wie Sperrungen, Umleitungen oder anderen Ereignissen oder Umständen von den tatsächlichen Verkehrsverhältnissen abweichen.\n\nDie Nutzung und Weiterverarbeitung der Daten erfolgen auf eigene Verantwortung. Die Stadt Zürich haftet nicht für Schäden, die aus der Nutzung der Daten oder aus deren Bearbeitung, Interpretation oder Weiterverwendung durch Dritte entstehen (vgl. Art. 34 des Reglements über offene Verwaltungsdaten vom 14. Juli 2021; AS 170.410). Bearbeitete oder abgeleitete Daten und Aussagen dürfen nicht als offiziell durch die Stadt Zürich geprüft oder bestätigt dargestellt werden.\n\n[]()\n\n",
-      "sszFields": "[[\"Identifikationsnummer der Messstelle (technisch: MSID)\", \"Identifikationsnummer der Messstelle (String)\"], [\"Name der Messstelle (technisch: MSName)\", \"Name der Messstelle (String)\"], [\"Identifikationsnummer Z\\u00e4hlstelle (technisch: ZSID)\", \"Identifikationsnummer der Z\\u00e4hlstelle (String)\"], [\"Name der Z\\u00e4hlstelle (technisch: ZSName)\", \"Name der Z\\u00e4hlstelle (String)\"], [\"Achse (Strasse) der Messstelle (technisch: Achse)\", \"Strasse an der die Messstelle steht (String)\"], [\"Hausnummer (technisch: HNr)\", \"Wenn m\\u00f6glich wird die Adresse (Strassenname und Hausnummer), bei der die Messstelle steht, angegeben. Ansonsten steht der Wert \\\"Unbekannt\\\" in diesem Feld (String)\"], [\"H\\u00f6he der Achse (Bezeichnung) (technisch: Hoehe)\", \"Bezeichnung auf welcher H\\u00f6he bei der Achse sich die Messstelle befindet (String)\"], [\"Ost-Koordinate (CH1903+/LV95) (technisch: EKoord)\", \"Ost-Koordinate (CH1903+/LV95)\"], [\"Nord-Koordinate (CH1903+/LV95) (technisch: NKoord)\", \"Nord-Koordinate (CH1903+/LV95)\"], [\"Richtung der Messung (technisch: Richtung)\", \"Richtung in die eine Messstelle misst (String)\"], [\"Identifikationsnummer der Lichtsignalanlage (technisch: Knummer)\", \"Identifikationsnummer der Lichtsignalanlage. Messstellen geh\\u00f6ren meistens einer Lichtsignalanlage an, welche den Verkehr an einer Kreuzung regelt.\"], [\"Name der Lichtsignalanlage (technisch: Kname)\", \"Name der Lichtsignalanlage  (String)\"], [\"Anzahl Detektoren (technisch: AnzDetektoren)\", \"Anzahl Detektoren der Messstelle (Numeric)\"], [\"Detektor 1 der Messstelle (technisch: D1ID)\", \"ID des Detektors 1 der Messstelle oder \\\"Unbekannt\\\" (String)\"], [\"Detektor 2 der Messstelle (technisch: D2ID)\", \"ID des Detektors 2 der Messstelle oder \\\"Unbekannt\\\" (String)\"], [\"Detektor 3 der Messstelle (technisch: D3ID)\", \"ID des Detektors 3 der Messstelle oder \\\"Unbekannt\\\" (String)\"], [\"Detektor 4 der Messtelle (technisch: D4ID)\", \"ID des Detektors 4 der Messstelle oder \\\"Unbekannt\\\" (String)\"], [\"Datum und Zeit der Messung (technisch: MessungDatZeit)\", \"Eine Messung bezieht sich immer auf eine Stunde. Dieses Feld gibt den Startzeitpunkt der Messung an (Datetime, ISO-8601)\"], [\"Datum der Lieferung (technisch: LieferDat)\", \"Die Daten werden t\\u00e4glich geliefert. Dieses Feld gibt an, wann die Daten zuletzt geliefert wurden (Date, ISO-8601)\"], [\"Anzahl Fahrzeuge (technisch: AnzFahrzeuge)\", \"Die Anzahl Fahrzeuge in der Stunde (gem\\u00e4ss MessungDatZeit) an dieser Messstelle. Wenn der Wert fehlt, gibt es f\\u00fcr diesen Zeitpunkt keine Messung (Numeric)\"], [\"Status des Messung (technisch: AnzFahrzeugeStatus)\", \"Dieses Feld gibt an, wie der Wert in AnzFahrzeuge zustande kam. M\\u00f6gliche Werte: Gemessen (=gemessener Wert von der Messstelle), Fehlend (=es wurde kein Wert gemessen, z.B. beim Ausfall der Messstelle), Imputiert (=es wurde kein Wert gemessen, stattdessen wurde der Wert imputiert, d.h. anhand historischer Daten vervollst\\u00e4ndigt.  Siehe dazu auch die Bemerkungen zur Methodik) (String)\"]]",
+      "sszBemerkungen": "**Genereller Hinweis zum Geodatensatz:**\n\nEs handelt sich hierbei um einen Geodatensatz, welcher aus mehreren Geodatenelmenten besteht. Diese Geodatenelemente werden hier nicht im Detail beschrieben. Sie finden jedoch sämtliche Informationen - wie beispielsweise die Attributbeschreibungen - [«**Öffentlich zugängliche Parkhäuser»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/67516942-461e-4205-a39e-72f287ce158d).\n\t\t\t   \n\n**Datenerfassung:**\n\nManuelle Erhebungen alle zwei Jahre im gesamten Stadtgebiet, in der Innenstadt jährlich\n\n**Geodatenelemente:**\n\nDie vollständige Metadatenbeschreibung der Geodatenelemente finden Sie ebenfalls unter [«**Öffentlich zugängliche Parkhäuser»** auf Geocat.ch](https://www.geocat.ch/geonetwork/srv/ger/md.viewer#/full_view/67516942-461e-4205-a39e-72f287ce158d).\n\n***POI_PARKHAUS_ATT***: \n\n\n\n\n***POI_PARKHAUS_VIEW***: \n\n\n\n\n\n\n**Statisches Vorschaubild:**\n\n![BildText](https://www.gis.stadt-zuerich.ch/zueriplan_docs/geocat/67516942-461e-4205-a39e-72f287ce158d.png)\n\n",
+      "sszFields": "[]",
       "state": "active",
-      "timeRange": "2012 - gestern",
-      "title": "Daten der Verkehrszählung zum motorisierten Individualverkehr (Stundenwerte), seit 2012",
+      "timeRange": "Laufende Nachführung",
+      "title": "Öffentlich zugängliche Parkhäuser",
       "type": "dataset",
       "updateInterval": [
-        "taeglich"
+        "jaehrlich"
       ],
-      "url": "Statistik Stadt Zürich, Präsidialdepartement",
-      "version": "1"
+      "url": "GIS-Zentrum, Geomatik + Vermessung, Tiefbau- und Entsorgungsdepartement",
+      "version": "1.0"
     }
   ],
   "extras": [],

@@ -646,5 +646,75 @@
         ]
       }
     }
+  },
+  "sql_cte_ungelesen": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "WITH x AS (SELECT 1) SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "success": true,
+      "result": {
+        "sql": "WITH x AS (SELECT 1) SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1",
+        "records": [
+          {
+            "_id": 1
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int4"
+          }
+        ]
+      }
+    }
+  },
+  "sql_cte_verschachtelt": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT s.\"_id\" FROM (WITH x AS (SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1) SELECT * FROM x) s"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_cte_join": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "WITH x AS (SELECT \"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1) SELECT a.\"_id\" FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" a JOIN x ON true LIMIT 1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_cte_rekursiv": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3) SELECT * FROM n"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
   }
 }
