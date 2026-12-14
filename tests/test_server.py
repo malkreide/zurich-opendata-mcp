@@ -485,6 +485,52 @@ def test_select_gate_refuses_reading_a_cte(sql, names):
     assert err.endswith(f"Als CTE gelesen: {names}")
 
 
+# CKAN unterscheidet bei Ressourcen-IDs Gross- und Kleinschreibung: Dieselbe
+# Ressource gross geschrieben ist ihm unbekannt (404, ckan_nicht_gefunden.json:
+# sql_im_datastore_grossgeschrieben). Das Gate schreibt die Abfrage des
+# Aufrufers nicht um, es nennt die richtige Schreibweise.
+def _alternating(text: str) -> str:
+    return "".join(ch.upper() if i % 2 else ch for i, ch in enumerate(text))
+
+
+_AIR_UPPER = f'"{AIR_QUALITY_RESOURCE_ID.upper()}"'
+_FAKE_UPPER = [f'"AAAAAAAA-0000-0000-0000-00000000000{i}"' for i in range(4)]
+_UPPER_READS = [
+    # (query, the lowercase spelling the error must name)
+    (f"SELECT * FROM {_AIR_UPPER}", _AIR),
+    (f'SELECT * FROM "{_alternating(AIR_QUALITY_RESOURCE_ID)}"', _AIR),
+    (f"SELECT * FROM {_AIR_UPPER} a JOIN {_METEO} b ON true", _AIR),
+    (f"SELECT * FROM {_AIR_UPPER} a JOIN {_AIR_UPPER} b ON true", _AIR),
+    (
+        f'SELECT * FROM {_AIR_UPPER} a JOIN "{METEO_RESOURCE_ID.upper()}" b ON true',
+        f"{_AIR}, {_METEO}",
+    ),
+    (f"SELECT * FROM {_METEO} WHERE 1 IN (SELECT 1 FROM {_AIR_UPPER})", _AIR),
+    ("SELECT * FROM " + ", ".join(_FAKE_UPPER), ", ".join(f.lower() for f in _FAKE_UPPER[:3])),
+]
+
+
+@pytest.mark.parametrize(("sql", "names"), _UPPER_READS)
+def test_select_gate_names_the_lowercase_spelling(sql, names):
+    from zurich_opendata_mcp.tools.datastore import _validate_select_only
+
+    err = _validate_select_only(sql)
+    assert err is not None
+    assert err.startswith("Fehler: Ressourcen-IDs klein schreiben.")
+    assert err.endswith(f"Richtig geschrieben: {names}")
+
+
+def test_select_gate_names_capitals_after_foreign_tables_and_ctes():
+    """Die Schreibweise ist am leichtesten zu beheben; die beiden anderen
+    Absagen gehen vor."""
+    from zurich_opendata_mcp.tools.datastore import _validate_select_only
+
+    foreign = _validate_select_only(f"SELECT * FROM {_AIR_UPPER}, users")
+    assert foreign is not None and foreign.endswith("Nicht erlaubt: users")
+    cte = _validate_select_only(f"WITH x AS (SELECT 1) SELECT * FROM {_AIR_UPPER}, x")
+    assert cte is not None and cte.endswith("Als CTE gelesen: x")
+
+
 def test_select_gate_no_longer_advertises_ctes():
     from zurich_opendata_mcp.tools.datastore import _validate_select_only
 

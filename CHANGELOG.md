@@ -177,6 +177,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CTE liest; dann wiese das Gate eine Abfrage ab, die ginge. Seine
   Positivkontrolle ist dieselbe Abfrage als Unterabfrage.
 
+- **IDs und Namen in Grossbuchstaben finden ihre Ressource.** CKAN
+  unterscheidet Gross- und Kleinschreibung. Gemessen am 2026-12-14 ist
+  derselbe Wert gross geschrieben unbekannt (404), klein geschrieben nicht
+  (200): bei der Ressourcen-ID in `datastore_search` und im SQL, beim
+  Datensatznamen und bei der Paket-ID in `package_show`. Das galt auch für
+  gemischte Schreibweise. Das Modell bekam dazu den 404-Rat, der drei andere
+  Fälle aufzählt, und keiner davon war seiner.
+
+  Im ganzen Katalog trägt am selben Tag keiner der 1127 Namen, keine der 952
+  Paket-IDs und keine der 4514 Ressourcen-IDs Grossbuchstaben. Klein
+  schreiben verliert also nichts. Neu:
+
+  - `zurich_get_dataset` schreibt den Namen oder die ID klein.
+  - `zurich_datastore_query` schreibt die Ressourcen-ID klein, wenn sie eine
+    UUID ist. Eine UUID ist unabhängig von der Schreibweise dieselbe. Andere
+    Werte bleiben, wie sie kamen, denn deren Schreibweise ist nicht gemessen.
+  - `zurich_datastore_sql` weist eine Ressourcen-ID mit Grossbuchstaben ab,
+    vor jeder Anfrage, und nennt die richtige Schreibweise. Das Gate schreibt
+    die Abfrage des Aufrufers nicht um, es schickt sie so, wie sie geschrieben
+    ist. Fremde Tabellen und gelesene CTEs gehen in der Meldung vor.
+
+  `scripts/record_fixtures.py` zeichnet in `ckan_nicht_gefunden.json` die drei
+  gross geschriebenen Fälle auf, neben ihren klein geschriebenen
+  Positivkontrollen. Dafür trägt der Katalogeintrag jetzt die Paket-ID, und
+  derselbe Datensatz ist per Paket-ID aufgezeichnet. Ein neuer Schritt fasst
+  die Schreibweise im ganzen Katalog in `ckan_schreibweise.json` zusammen. Ein
+  Test prüft beides an der Aufzeichnung. Ein Live-Test fragt CKAN direkt (404)
+  und holt dieselbe Ressource und denselben Datensatz über die Tools. Der
+  Live-Test zur 404-Prämisse fragt die gross geschriebene ID jetzt direkt an
+  CKAN, weil das Tool sie nicht mehr losschickt.
+
 ## [0.8.1] - 2026-12-13
 
 Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen
