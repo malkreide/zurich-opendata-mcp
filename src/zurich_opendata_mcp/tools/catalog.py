@@ -6,7 +6,7 @@ import asyncio
 from typing import Annotated
 
 from mcp.types import CallToolResult, ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..app import mcp
 from ..config import CKAN_BASE_URL, ZURICH_GROUPS, ZurichGroup
@@ -147,6 +147,16 @@ class GetDatasetInput(BaseModel):
         description="ID oder Name des Datensatzes, z.B. 'geo_schulanlagen' oder 'ssd_schulferien'",
         min_length=1,
     )
+
+    @field_validator("dataset_id")
+    @classmethod
+    def _lower(cls, value: str) -> str:
+        """CKAN unterscheidet Gross- und Kleinschreibung: Name und Paket-ID in
+        Grossbuchstaben ergeben 404. Im Katalog trägt keiner der 1127 Namen
+        und keine der 952 Paket-IDs Grossbuchstaben (gemessen 2026-12-14,
+        tests/fixtures/ckan_nicht_gefunden.json, ckan_schreibweise.json):
+        Klein geschrieben geht also nichts verloren."""
+        return value.lower()
 
 
 @mcp.tool(

@@ -206,6 +206,28 @@ async def test_get_dataset_error_path():
     assert "Fehler bei Datensatz-Details" in result.content[0].text
 
 
+def test_dataset_id_is_written_in_lowercase():
+    assert GetDatasetInput(dataset_id=" SSD_Schulferien ").dataset_id == "ssd_schulferien"
+
+
+@respx.mock
+async def test_get_dataset_sends_a_capitalised_name_in_lowercase():
+    """Gross geschrieben kennt CKAN den Datensatz nicht (datensatz_grossgeschrieben:
+    404). Die Route antwortet nur auf den klein geschriebenen Namen, mit dem
+    aufgezeichneten Katalogeintrag."""
+    rec = fixture_json("ckan_nicht_gefunden")
+    upper = rec["datensatz_grossgeschrieben"]["parameter"]["id"]
+    route = respx.get(f"{CKAN_API_URL}/package_show", params={"id": upper.lower()}).mock(
+        return_value=httpx.Response(rec["katalog"]["status"], json=rec["katalog"]["body"])
+    )
+
+    result = await zurich_get_dataset(GetDatasetInput(dataset_id=upper))
+
+    assert route.called
+    assert result.is_error is not True, result.content[0].text
+    assert result.structured_content["dataset"]["id"] == upper.lower()
+
+
 @respx.mock
 async def test_get_dataset_404_explains_a_resource_id():
     """Die aufgezeichnete Antwort (ckan_nicht_gefunden.json), wenn statt des

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass, field
 
 import httpx
 import sqlparse
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlparse import sql as sqltree
 from sqlparse import tokens as T
 
@@ -105,46 +106,57 @@ def _defined_ctes(group: sqltree.TokenList) -> set[str]:
     return names
 
 
-def _check_relation(
-    ref: sqltree.Token, ctes: set[str], foreign: list[str], cte_reads: list[str]
-) -> None:
+@dataclass
+class _Refused:
+    """What a query reads that the gate refuses, by reason. Each reason has
+    its own message; the order of the fields is the order of precedence."""
+
+    foreign: list[str] = field(default_factory=list)
+    ctes: list[str] = field(default_factory=list)
+    upper: list[str] = field(default_factory=list)
+
+
+def _check_relation(ref: sqltree.Token, ctes: set[str], refused: _Refused) -> None:
     """The token where a FROM list names a relation: a resource table or a
-    subquery. Anything else is refused — a CTE as well, but on its own list:
-    CKAN checks every name read as a table as a resource id, a CTE's too, and
-    answers 404 «Nicht gefunden» (measured 2026-12-14,
-    tests/fixtures/ckan_nicht_gefunden.json). A CTE that is defined but never
-    read goes through."""
+    subquery. Anything else is refused, and two cases on lists of their own,
+    because CKAN checks every name read as a table as a resource id, exactly
+    (measured 2026-12-14, tests/fixtures/ckan_nicht_gefunden.json):
+
+    - a CTE: CKAN answers 404 «Nicht gefunden». A CTE that is defined but
+      never read goes through.
+    - a resource id with capitals: CKAN tells case apart, the id is unknown
+      to it, 404 as well. Refused rather than rewritten: the query is the
+      caller's, and the gate sends it as written."""
     if isinstance(ref, sqltree.Parenthesis) and _starts_query(ref):
-        _walk(ref, ctes, foreign, cte_reads, in_function=False)
+        _walk(ref, ctes, refused, in_function=False)
         return
     name: str | None = None
     if isinstance(ref, sqltree.Identifier):
         subquery = next((t for t in ref.tokens if isinstance(t, sqltree.Parenthesis)), None)
         if subquery is not None and _starts_query(subquery):
-            _walk(subquery, ctes, foreign, cte_reads, in_function=False)
+            _walk(subquery, ctes, refused, in_function=False)
             return
         plain = subquery is None and not any(isinstance(t, sqltree.Function) for t in ref.tokens)
         if plain and ref.get_parent_name() is None:
             name = ref.get_real_name()
     if name and _RESOURCE_ID.fullmatch(name):
+        if name != name.lower():
+            # Hex digits and hyphens only: safe to echo, and the fix itself.
+            refused.upper.append(f'"{name.lower()}"')
         return
     if name and name.lower() in ctes:
-        cte_reads.append(str(ref).split()[0][:40])
+        refused.ctes.append(str(ref).split()[0][:40])
         return
     # A schema-qualified name, a table function, a keyword sqlparse did not
     # group (`user`, `role`, `session` are relation names to PostgreSQL), a
     # parenthesised join: none of them is a resource table. Failing closed is
     # the point of the gate. Only the first word is reported, so a quoted name
     # cannot carry a sentence into the reply.
-    foreign.append(str(ref).split()[0][:40])
+    refused.foreign.append(str(ref).split()[0][:40])
 
 
 def _walk(
-    group: sqltree.TokenList,
-    inherited: set[str],
-    foreign: list[str],
-    cte_reads: list[str],
-    in_function: bool,
+    group: sqltree.TokenList, inherited: set[str], refused: _Refused, in_function: bool
 ) -> None:
     """Find every relation `group` reads.
 
@@ -178,27 +190,26 @@ def _walk(
         elif expect and word in ("LATERAL", "ONLY"):
             pass
         elif expect:
-            _check_relation(tok, ctes, foreign, cte_reads)
+            _check_relation(tok, ctes, refused)
             expect = False
         elif isinstance(tok, sqltree.Function):
-            _walk(tok, ctes, foreign, cte_reads, in_function=True)
+            _walk(tok, ctes, refused, in_function=True)
         elif isinstance(tok, sqltree.Parenthesis):
-            _walk(tok, ctes, foreign, cte_reads, in_function and not _starts_query(tok))
+            _walk(tok, ctes, refused, in_function and not _starts_query(tok))
         elif isinstance(tok, sqltree.TokenList):
-            _walk(tok, ctes, foreign, cte_reads, in_function)
+            _walk(tok, ctes, refused, in_function)
         prev = tok
 
     for tok in _meaningful(group):
         visit(tok)
 
 
-def _refused_reads(statement: sqltree.Statement) -> tuple[list[str], list[str]]:
-    """Every relation the statement reads that is no DataStore resource: the
-    foreign ones, and apart from them the CTEs it defines itself."""
-    foreign: list[str] = []
-    cte_reads: list[str] = []
-    _walk(statement, set(), foreign, cte_reads, in_function=False)
-    return foreign, cte_reads
+def _refused_reads(statement: sqltree.Statement) -> _Refused:
+    """Every relation the statement reads that CKAN would not serve as a
+    DataStore resource, sorted by reason."""
+    refused = _Refused()
+    _walk(statement, set(), refused, in_function=False)
+    return refused
 
 
 def _validate_select_only(sql: str) -> str | None:
@@ -223,21 +234,27 @@ def _validate_select_only(sql: str) -> str | None:
     # A single SELECT can still read any relation the database role sees —
     # `… UNION SELECT … FROM pg_user`. CKAN checks table permissions itself;
     # this keeps the tool to what it is for, and says so before any request.
-    foreign, cte_reads = _refused_reads(statements[0])
-    if foreign:
+    refused = _refused_reads(statements[0])
+    if refused.foreign:
         return (
             "Fehler: Abfragen dürfen nur DataStore-Ressourcen lesen. Tabellen "
             'werden als Ressourcen-ID in Anführungszeichen angegeben, z. B. FROM "<uuid>"; '
             "die IDs liefert zurich_get_dataset. Nicht erlaubt: "
-            + ", ".join(list(dict.fromkeys(foreign))[:3])
+            + ", ".join(list(dict.fromkeys(refused.foreign))[:3])
         )
-    if cte_reads:
+    if refused.ctes:
         return (
             "Fehler: Ein CTE lässt sich hier nicht als Tabelle lesen. CKAN prüft jeden "
             "Tabellennamen als Ressourcen-ID, auch den eines CTE, und antwortet auf jeden "
             "anderen Namen mit 404 «Nicht gefunden». Denselben Ausschnitt als Unterabfrage "
             "schreiben: FROM (SELECT …) AS name. Als CTE gelesen: "
-            + ", ".join(list(dict.fromkeys(cte_reads))[:3])
+            + ", ".join(list(dict.fromkeys(refused.ctes))[:3])
+        )
+    if refused.upper:
+        return (
+            "Fehler: Ressourcen-IDs klein schreiben. CKAN unterscheidet Gross- und "
+            "Kleinschreibung und antwortet auf eine ID mit Grossbuchstaben mit 404 «Nicht "
+            "gefunden». Richtig geschrieben: " + ", ".join(list(dict.fromkeys(refused.upper))[:3])
         )
     return None
 
@@ -266,6 +283,17 @@ class DatastoreQueryInput(BaseModel):
     )
     limit: int = Field(default=20, description="Anzahl Datensätze (max. 100)", ge=1, le=100)
     offset: int = Field(default=0, description="Offset für Paginierung", ge=0)
+
+    @field_validator("resource_id")
+    @classmethod
+    def _lower_uuid(cls, value: str) -> str:
+        """CKAN unterscheidet Gross- und Kleinschreibung, eine UUID nicht: In
+        Grossbuchstaben ist dieselbe Ressource CKAN unbekannt (404), und keine
+        der 4514 Ressourcen-IDs im Katalog trägt welche (gemessen 2026-12-14,
+        tests/fixtures/ckan_nicht_gefunden.json, ckan_schreibweise.json). Was
+        keine UUID ist, bleibt, wie es kam: Dessen Schreibweise ist nicht
+        gemessen."""
+        return value.lower() if _RESOURCE_ID.fullmatch(value) else value
 
 
 @mcp.tool(

@@ -17,6 +17,7 @@ from fixture_data import fixture_json
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL, STRB_RESOURCE_ID
 from zurich_opendata_mcp.http_client import ckan_request
+from zurich_opendata_mcp.tools.catalog import GetDatasetInput, zurich_get_dataset
 from zurich_opendata_mcp.tools.datastore import (
     DatastoreQueryInput,
     DatastoreSqlInput,
@@ -503,6 +504,103 @@ async def test_sql_reading_a_cte_is_refused_before_any_request():
     assert result.endswith("Als CTE gelesen: erste")
 
 
+# ─── Schreibweise: CKAN unterscheidet sie, die Tools schreiben klein ─────────
+
+
+def test_recorded_case_matters_to_ckan_and_lowercase_loses_nothing():
+    """Die Prämisse der Kleinschreibung, an der Aufzeichnung geprüft. Derselbe
+    Wert ergibt klein geschrieben 200, gross geschrieben 404, bei Ressourcen-ID,
+    SQL, Datensatzname und Paket-ID. Und im ganzen Katalog trägt kein Name und
+    keine ID Grossbuchstaben (ckan_schreibweise.json): Klein schreiben verliert
+    also nichts. Ändert sich eines davon, fällt dieser Test nach der nächsten
+    Aufzeichnung."""
+    rec = fixture_json("ckan_nicht_gefunden")
+    pairs = [
+        ("ressource_im_datastore", "ressource_im_datastore_grossgeschrieben", "resource_id"),
+        ("sql_im_datastore", "sql_im_datastore_grossgeschrieben", "sql"),
+        ("katalog", "datensatz_grossgeschrieben", "id"),
+        ("datensatz_per_id", "datensatz_id_grossgeschrieben", "id"),
+    ]
+    for lower, upper, param in pairs:
+        small = _UUID.findall(rec[lower]["parameter"][param]) or [rec[lower]["parameter"][param]]
+        big = _UUID.findall(rec[upper]["parameter"][param]) or [rec[upper]["parameter"][param]]
+        assert big != small and [b.lower() for b in big] == small, upper
+        assert (rec[lower]["status"], rec[upper]["status"]) == (200, 404), upper
+
+    summary = fixture_json("ckan_schreibweise")
+    found = summary["package_search"]
+    # Der ganze Katalog, nicht eine Seite davon.
+    assert found["pakete"] == found["count"] > 0 and found["ressourcen"] > 0
+    assert summary["package_list"]["namen"] > 0
+    assert summary["package_list"]["mit_grossbuchstaben"] == []
+    for key in (
+        "namen_mit_grossbuchstaben",
+        "paket_ids_mit_grossbuchstaben",
+        "ressourcen_ids_mit_grossbuchstaben",
+    ):
+        assert found[key] == [], key
+
+
+def test_only_a_uuid_is_written_in_lowercase():
+    """Eine UUID ist unabhängig von der Schreibweise dieselbe. Was keine ist,
+    bleibt, wie es kam: Deren Schreibweise ist nicht gemessen."""
+    upper = f"  {AIR_QUALITY_RESOURCE_ID.upper()} "
+    assert DatastoreQueryInput(resource_id=upper).resource_id == AIR_QUALITY_RESOURCE_ID
+    assert DatastoreQueryInput(resource_id="Kein_UUID").resource_id == "Kein_UUID"
+
+
+@respx.mock
+async def test_query_sends_a_capitalised_resource_id_in_lowercase():
+    """Bis hierher ging eine ID in Grossbuchstaben so an CKAN und kam mit 404
+    zurück (ressource_im_datastore_grossgeschrieben), samt dem Rat, die ID
+    gebe es vielleicht nicht. Die Route antwortet nur auf die klein
+    geschriebene, mit der aufgezeichneten Antwort."""
+    rec = fixture_json("ckan_nicht_gefunden")
+    recorded = rec["ressource_im_datastore"]
+    upper = rec["ressource_im_datastore_grossgeschrieben"]["parameter"]["resource_id"]
+    route = respx.get(_SEARCH, params={"resource_id": upper.lower()}).mock(
+        return_value=httpx.Response(recorded["status"], json=recorded["body"])
+    )
+
+    result = await zurich_datastore_query(DatastoreQueryInput(resource_id=upper, limit=1))
+
+    assert route.called
+    assert result.startswith("## DataStore-Abfrage"), result
+
+
+async def test_sql_with_a_capitalised_resource_id_is_refused_before_any_request():
+    sql = fixture_json("ckan_nicht_gefunden")["sql_im_datastore_grossgeschrieben"]["parameter"][
+        "sql"
+    ]
+    (upper,) = _UUID.findall(sql)
+    # respx ohne Routen: Jede Anfrage schlüge fehl.
+    with respx.mock:
+        result = await zurich_datastore_sql(DatastoreSqlInput(sql=sql))
+
+    assert result.startswith("Fehler: Ressourcen-IDs klein schreiben.")
+    assert result.endswith(f'Richtig geschrieben: "{upper.lower()}"')
+
+
+@pytest.mark.live
+async def test_live_capitalised_ids_reach_the_resource_through_the_tools():
+    """Drift-Alarm mit Positivkontrolle: Direkt gefragt, kennt CKAN die ID in
+    Grossbuchstaben nicht. Über die Tools kommt dieselbe Ressource, derselbe
+    Datensatz trotzdem, weil sie klein schreiben."""
+    name = "sid_dav_verkehrszaehlung_miv_od2031"
+    package = await ckan_request("package_show", {"id": name})
+    indexed = next(r["id"] for r in package["resources"] if r.get("datastore_active"))
+
+    with pytest.raises(httpx.HTTPStatusError) as refused:
+        await ckan_request("datastore_search", {"resource_id": indexed.upper(), "limit": 1})
+    assert refused.value.response.status_code == 404
+
+    rows = await zurich_datastore_query(DatastoreQueryInput(resource_id=indexed.upper(), limit=1))
+    assert rows.startswith("## DataStore-Abfrage"), rows
+    dataset = await zurich_get_dataset(GetDatasetInput(dataset_id=name.upper()))
+    assert dataset.is_error is not True, dataset.content[0].text
+    assert dataset.structured_content["dataset"]["id"] == name
+
+
 @pytest.mark.live
 async def test_live_ckan_still_refuses_to_read_a_cte():
     """Drift-Alarm für die CTE-Regel des Gates, mit Positivkontrolle. Liest
@@ -558,13 +656,15 @@ async def test_live_404_premise_still_holds():
     # Positivkontrolle per SQL, dann dieselbe ID gross geschrieben: CKAN prüft
     # die IDs exakt, bevor die Datenbank sie sieht. Hält das nicht mehr, kann
     # «relation … does not exist» auch eine ID meinen, die CKAN nicht kennt.
+    # Direkt an CKAN: Das Tool schickt eine solche ID gar nicht erst los.
     indexed_sql = f'SELECT "_id" FROM "{indexed}" LIMIT 1'
     ok_sql = await zurich_datastore_sql(DatastoreSqlInput(sql=indexed_sql))
     assert ok_sql.startswith("## SQL-Ergebnis: 1 Zeilen"), ok_sql
-    upper = await zurich_datastore_sql(
-        DatastoreSqlInput(sql=indexed_sql.replace(indexed, indexed.upper()))
-    )
-    assert upper.startswith("Fehler bei SQL-Abfrage: HTTP 404 von data.stadt-zuerich.ch: «"), upper
+    with pytest.raises(httpx.HTTPStatusError) as upper:
+        await ckan_request(
+            "datastore_search_sql", {"sql": indexed_sql.replace(indexed, indexed.upper())}
+        )
+    assert upper.value.response.status_code == 404
 
 
 @pytest.mark.live
