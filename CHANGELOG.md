@@ -141,6 +141,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an der Aufzeichnung die Prämisse. Der bestehende Live-Test prüft zusätzlich
   den Rat und die exakte Prüfung der IDs an der Quelle.
 
+- **`zurich_datastore_sql` schickt keinen CTE mehr los, den CKAN abweist
+  (M-8).** Das SQL-Gate liess einen CTE als Tabelle durch, und seine Meldung
+  zu Nicht-SELECT-Statements warb dafür: «CTEs mit WITH … SELECT ebenfalls».
+  So hatte es der Fix zu M-8 vorgesehen. CKAN prüft aber jeden Namen, der als
+  Tabelle gelesen wird, als Ressourcen-ID, auch den eines CTE. Auf jeden
+  anderen Namen antwortet es mit 404 «Nicht gefunden», ohne die Abfrage
+  auszuführen. Der 404-Rat des Tools aus dem Eintrag zu HTTP 404 («CKAN kennt
+  eine der Ressourcen-IDs in der Abfrage nicht») führte dann in die Irre, denn
+  alle IDs stimmten.
+
+  Gemessen am 2026-12-14:
+
+  - **404:** ein CTE, der gelesen wird, und zwar an jeder Stelle — direkt,
+    verschachtelt in einer Unterabfrage, im JOIN neben einer Ressource und
+    rekursiv.
+  - **200:** derselbe Ausschnitt als Unterabfrage, und ein CTE, der nur
+    definiert und nie gelesen wird.
+
+  Das Gate weist jetzt genau den gelesenen CTE ab, vor jeder Anfrage. Die
+  Meldung nennt die CTE-Namen und rät, denselben Ausschnitt als Unterabfrage
+  zu schreiben: `FROM (SELECT …) AS name`. Wie bei fremden Tabellen nennt sie
+  jeden Namen einmal, höchstens drei und je nur das erste Wort. Liest eine
+  Abfrage zugleich eine fremde Tabelle, geht deren Meldung vor.
+
+  Ein `WITH`, das nicht gelesen wird, geht weiter durch, ebenso `WITH` in einem
+  Typnamen (`timestamp with time zone`). sqlparse liest dieses `with` als
+  CTE-Schlüsselwort, eine Regel «kein WITH» wiese also gültige Abfragen ab. Die
+  Meldung zu Nicht-SELECT-Statements wirbt nicht mehr für CTEs. Die
+  Beschreibung des Tools rät zu Unterabfragen.
+
+  `scripts/record_fixtures.py` zeichnet in `ckan_nicht_gefunden.json` die vier
+  weiteren CTE-Fälle auf. Ein Test prüft, dass das Gate jeden aufgezeichneten
+  Fall so behandelt wie CKAN. Ein Live-Test schlägt Alarm, sobald CKAN einen
+  CTE liest; dann wiese das Gate eine Abfrage ab, die ginge. Seine
+  Positivkontrolle ist dieselbe Abfrage als Unterabfrage.
+
 ## [0.8.1] - 2026-12-13
 
 Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen

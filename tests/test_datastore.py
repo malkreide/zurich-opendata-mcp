@@ -20,6 +20,7 @@ from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.tools.datastore import (
     DatastoreQueryInput,
     DatastoreSqlInput,
+    _validate_select_only,
     zurich_datastore_query,
     zurich_datastore_sql,
 )
@@ -461,6 +462,65 @@ async def test_sql_timeout_has_no_response_to_read():
     result = await zurich_datastore_sql(DatastoreSqlInput(sql=f"SELECT * FROM {_AIR}"))
 
     assert result == "Fehler bei SQL-Abfrage: Zeitüberschreitung. Bitte erneut versuchen."
+
+
+# ─── CTE: CKAN prüft auch ihren Namen als Ressource ──────────────────────────
+
+
+def test_recorded_cte_read_as_a_table_is_refused():
+    """Das Gate weist genau ab, was CKAN abweist (ckan_nicht_gefunden.json):
+    jeden aufgezeichneten CTE, der als Tabelle gelesen wird — 404 «Nicht
+    gefunden», ohne dass die Abfrage läuft —, und keinen, der durchgeht: den
+    CTE, der nur definiert ist, und denselben Ausschnitt als Unterabfrage."""
+    rec = fixture_json("ckan_nicht_gefunden")
+    keys = [k for k in rec if k.startswith(("sql_cte", "sql_unterabfrage"))]
+    statuses = set()
+    for key in keys:
+        case = rec[key]
+        statuses.add(case["status"])
+        refusal = _validate_select_only(case["parameter"]["sql"])
+        if case["status"] == 200:
+            assert refusal is None, key
+        else:
+            assert case["status"] == 404, key
+            assert case["body"]["error"]["message"] == "Nicht gefunden", key
+            assert refusal is not None and refusal.startswith(
+                "Fehler: Ein CTE lässt sich hier nicht als Tabelle lesen."
+            ), key
+    assert statuses == {200, 404}
+    assert len(keys) == 6
+
+
+async def test_sql_reading_a_cte_is_refused_before_any_request():
+    """Bis hierher ging die Abfrage an CKAN, kam mit 404 zurück, und der Rat
+    lautete, CKAN kenne eine der Ressourcen-IDs nicht — obwohl alle stimmten."""
+    sql = fixture_json("ckan_nicht_gefunden")["sql_cte"]["parameter"]["sql"]
+    # respx ohne Routen: Jede Anfrage schlüge fehl.
+    with respx.mock:
+        result = await zurich_datastore_sql(DatastoreSqlInput(sql=sql))
+
+    assert result.startswith("Fehler: Ein CTE lässt sich hier nicht als Tabelle lesen.")
+    assert result.endswith("Als CTE gelesen: erste")
+
+
+@pytest.mark.live
+async def test_live_ckan_still_refuses_to_read_a_cte():
+    """Drift-Alarm für die CTE-Regel des Gates, mit Positivkontrolle. Liest
+    CKAN einen CTE eines Tages, fällt dieser Test, und das Gate weist eine
+    Abfrage ab, die ginge. Die Abfragen gehen direkt an CKAN: Das Tool
+    schickt einen gelesenen CTE gar nicht erst los."""
+    package = await ckan_request("package_show", {"id": "sid_dav_verkehrszaehlung_miv_od2031"})
+    indexed = next(r["id"] for r in package["resources"] if r.get("datastore_active"))
+    part = f'SELECT "_id" FROM "{indexed}" LIMIT 1'
+
+    sub = await ckan_request("datastore_search_sql", {"sql": f'SELECT s."_id" FROM ({part}) s'})
+    assert len(sub["records"]) == 1, sub
+
+    with pytest.raises(httpx.HTTPStatusError) as refused:
+        await ckan_request(
+            "datastore_search_sql", {"sql": f"WITH erste AS ({part}) SELECT * FROM erste"}
+        )
+    assert refused.value.response.status_code == 404
 
 
 @pytest.mark.live
