@@ -13,8 +13,9 @@ stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
 `datastore_search_sql` fuer `zurich_datastore_sql` und vier fuer die
 Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
 Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
-ungueltige Anfragen neben ihrer korrigierten Form und zuletzt, wofuer CKAN
-«nicht gefunden» meldet. Die
+ungueltige Anfragen neben ihrer korrigierten Form, wofuer CKAN «nicht
+gefunden» meldet, und zuletzt die Schreibweise der Namen und IDs im ganzen
+Katalog. Die
 Auswahlregel je
 Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
@@ -130,6 +131,8 @@ UNGUELTIG: list[tuple[str, str, dict[str, str], int]] = [
 # abgefragt werden, entscheidet die Aufzeichnung anhand des Katalogs; eine fest
 # eingetragene ID waere nach der naechsten Jahreslieferung womoeglich falsch.
 NF_DATASET = "sid_dav_verkehrszaehlung_miv_od2031"
+# Seitengroesse fuer den Durchgang durch den ganzen Katalog (Schritt 12).
+CASE_ROWS = 1000
 NF_NIL = "00000000-0000-0000-0000-000000000000"
 
 
@@ -402,13 +405,28 @@ def record() -> int:
                 "CSV oder keine Datei anderen Formats ausserhalb davon — einen anderen "
                 "Datensatz waehlen."
             )
+        package_id = package["id"]
         not_found: dict[str, object] = {
             "katalog": {
                 "aktion": "package_show",
                 "parameter": {"id": NF_DATASET},
                 "status": r.status_code,
-                "body": {"success": True, "result": {"name": NF_DATASET, "resources": resources}},
+                "body": {
+                    "success": True,
+                    "result": {"id": package_id, "name": NF_DATASET, "resources": resources},
+                },
             }
+        }
+        # Positivkontrolle zur Paket-ID in Grossbuchstaben unten: dieselbe ID
+        # klein geschrieben. Gekuerzt wie der Katalogeintrag.
+        r = c.get(f"{CKAN}/package_show", params={"id": package_id})
+        r.raise_for_status()
+        by_id = unwrap(r)
+        not_found["datensatz_per_id"] = {
+            "aktion": "package_show",
+            "parameter": {"id": package_id},
+            "status": r.status_code,
+            "body": {"success": True, "result": {"id": by_id["id"], "name": by_id["name"]}},
         }
         cases: list[tuple[str, str, dict[str, str], int]] = [
             ("datensatz_unbekannt", "package_show", {"id": f"{NF_DATASET}_gibtsnicht"}, 404),
@@ -432,6 +450,18 @@ def record() -> int:
                 {"resource_id": indexed, "limit": "1"},
                 200,
             ),
+            # CKAN unterscheidet Gross- und Kleinschreibung, bei Ressourcen-IDs
+            # wie bei Datensatznamen und Paket-IDs. Die Positivkontrollen sind
+            # dieselben Werte klein geschrieben: ressource_im_datastore,
+            # katalog und datensatz_per_id.
+            (
+                "ressource_im_datastore_grossgeschrieben",
+                "datastore_search",
+                {"resource_id": indexed.upper(), "limit": "1"},
+                404,
+            ),
+            ("datensatz_grossgeschrieben", "package_show", {"id": NF_DATASET.upper()}, 404),
+            ("datensatz_id_grossgeschrieben", "package_show", {"id": package_id.upper()}, 404),
             (
                 "sql_unbekannt",
                 "datastore_search_sql",
@@ -550,8 +580,9 @@ def record() -> int:
             not_found,
             f"{CKAN}/package_show, /datastore_search, /datastore_search_sql "
             "(Parameter je Fall in der Datei)",
-            f"Datensatz {NF_DATASET}: der Katalogeintrag, gekuerzt auf Name und je Ressource "
-            "id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt "
+            f"Datensatz {NF_DATASET}: der Katalogeintrag, gekuerzt auf ID, Name und je "
+            "Ressource id, format, datastore_active, derselbe per Paket-ID (200, gekuerzt "
+            "auf ID und Name); dazu unbekannter Datensatz, Ressourcen-ID statt "
             "Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV "
             "ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore "
             "(200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit "
@@ -559,7 +590,52 @@ def record() -> int:
             "DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource "
             "per CTE (404) und als Unterabfrage (200), ein CTE, der nicht gelesen wird "
             "(200), und einer, der verschachtelt, im JOIN und rekursiv gelesen wird (je "
-            "404); vollstaendig, Status und Antwortkoerper",
+            "404); Ressourcen-ID, Datensatzname und Paket-ID gross geschrieben (je 404); "
+            "vollstaendig, Status und Antwortkoerper",
+        )
+
+        # 12) Die Schreibweise im ganzen Katalog. CKAN unterscheidet bei Namen
+        #     und IDs Gross- und Kleinschreibung (Schritt 11), die Tools
+        #     schreiben sie deshalb klein. Verlustfrei ist das nur, solange
+        #     kein Name und keine ID Grossbuchstaben traegt. Festgehalten wird
+        #     die Zusammenfassung, nicht der Katalog: der waere rund 11 MB.
+        r = c.get(f"{CKAN}/package_list")
+        r.raise_for_status()
+        names = unwrap(r)
+        packages: list[dict] = []
+        count = 1
+        while len(packages) < count:
+            r = c.get(
+                f"{CKAN}/package_search",
+                params={"rows": str(CASE_ROWS), "start": str(len(packages))},
+            )
+            r.raise_for_status()
+            page = unwrap(r)
+            count = page["count"]
+            if not page["results"]:
+                raise SystemExit("package_search: leere Seite vor dem Ende — Paging geaendert?")
+            packages += page["results"]
+        resource_ids = [res["id"] for pkg in packages for res in pkg.get("resources", [])]
+
+        def with_upper(values: list[str]) -> list[str]:
+            return sorted(v for v in values if v != v.lower())
+
+        write(
+            "ckan_schreibweise.json",
+            {
+                "package_list": {"namen": len(names), "mit_grossbuchstaben": with_upper(names)},
+                "package_search": {
+                    "count": count,
+                    "pakete": len(packages),
+                    "namen_mit_grossbuchstaben": with_upper([p["name"] for p in packages]),
+                    "paket_ids_mit_grossbuchstaben": with_upper([p["id"] for p in packages]),
+                    "ressourcen": len(resource_ids),
+                    "ressourcen_ids_mit_grossbuchstaben": with_upper(resource_ids),
+                },
+            },
+            f"{CKAN}/package_list, /package_search?rows={CASE_ROWS}&start=…",
+            "Zusammenfassung ueber den ganzen Katalog: Anzahl Namen, Pakete und Ressourcen, "
+            "dazu jeder Name und jede ID mit Grossbuchstaben",
         )
 
     _write_provenance(recorded_at, entries)

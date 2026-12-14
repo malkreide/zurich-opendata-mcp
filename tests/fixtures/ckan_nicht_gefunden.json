@@ -8,6 +8,7 @@
     "body": {
       "success": true,
       "result": {
+        "id": "6212fd20-e816-4828-a67f-90f057f25ddb",
         "name": "sid_dav_verkehrszaehlung_miv_od2031",
         "resources": [
           {
@@ -96,6 +97,20 @@
             "datastore_active": false
           }
         ]
+      }
+    }
+  },
+  "datensatz_per_id": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "6212fd20-e816-4828-a67f-90f057f25ddb"
+    },
+    "status": 200,
+    "body": {
+      "success": true,
+      "result": {
+        "id": "6212fd20-e816-4828-a67f-90f057f25ddb",
+        "name": "sid_dav_verkehrszaehlung_miv_od2031"
       }
     }
   },
@@ -316,6 +331,52 @@
         "total": 1674672,
         "total_was_estimated": false
       }
+    }
+  },
+  "ressource_im_datastore_grossgeschrieben": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "E9AF01B4-A18A-4076-B0A4-A88708F6F6E2",
+      "limit": "1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden: Resource \"E9AF01B4-A18A-4076-B0A4-A88708F6F6E2\" was not found."
+      },
+      "success": false
+    }
+  },
+  "datensatz_grossgeschrieben": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "SID_DAV_VERKEHRSZAEHLUNG_MIV_OD2031"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=package_show",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "datensatz_id_grossgeschrieben": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "6212FD20-E816-4828-A67F-90F057F25DDB"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=package_show",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
     }
   },
   "sql_unbekannt": {

@@ -99,6 +99,14 @@ diese Aufzeichnung angeht.
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_show, /datastore_search, /datastore_search_sql (Parameter je Fall in der Datei)`
 - **Aufgezeichnet:** 2026-12-14
-- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf Name und je Ressource id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource per CTE (404) und als Unterabfrage (200), ein CTE, der nicht gelesen wird (200), und einer, der verschachtelt, im JOIN und rekursiv gelesen wird (je 404); vollstaendig, Status und Antwortkoerper
-- **Groesse:** 21856 B
-- **SHA-256:** `dd0e8d42cb7876d3328cb445b0f749b27b87dcc013c3d3f0a5f0fd1c2f8f69e4`
+- **Auswahl:** Datensatz sid_dav_verkehrszaehlung_miv_od2031: der Katalogeintrag, gekuerzt auf ID, Name und je Ressource id, format, datastore_active, derselbe per Paket-ID (200, gekuerzt auf ID und Name); dazu unbekannter Datensatz, Ressourcen-ID statt Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore (200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource per CTE (404) und als Unterabfrage (200), ein CTE, der nicht gelesen wird (200), und einer, der verschachtelt, im JOIN und rekursiv gelesen wird (je 404); Ressourcen-ID, Datensatzname und Paket-ID gross geschrieben (je 404); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 23569 B
+- **SHA-256:** `ccd92b92c47db241ddd7e947d6aecd34c504548d609ffec883ed52aebf345044`
+
+## `ckan_schreibweise.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_list, /package_search?rows=1000&start=…`
+- **Aufgezeichnet:** 2026-12-14
+- **Auswahl:** Zusammenfassung ueber den ganzen Katalog: Anzahl Namen, Pakete und Ressourcen, dazu jeder Name und jede ID mit Grossbuchstaben
+- **Groesse:** 288 B
+- **SHA-256:** `1e3d1508a89261c1bc977d38b724dc7fae23588a502833d9dded47d692094fc4`
