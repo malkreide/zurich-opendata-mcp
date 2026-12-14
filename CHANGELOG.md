@@ -36,8 +36,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`like_escape`). `to_char` und `date_trunc` gehen durch. Mit der Begründung
   kann das Modell auf eine erlaubte Funktion ausweichen. Ein Live-Test prüft
   beide Seiten: `to_char` liefert Zeilen, `EXTRACT` die Absage samt
-  Funktionsnamen. Die Statuscodes 400 und 409 erscheinen wie bisher als
-  «HTTP-Fehler <Status>».
+  Funktionsnamen. Zum Statuscode 409 siehe den nächsten Eintrag; 400 erscheint
+  wie bisher als «HTTP-Fehler 400».
+
+- **HTTP 409 nennt CKANs Begründung.** Bisher hiess jede ungültige Anfrage
+  «HTTP-Fehler 409». CKAN meldet mit diesem Status jeden Validierungsfehler und
+  nennt dabei die Ursache. Gemessen am 2026-12-14:
+
+  - eine Spalte in falscher Schreibweise, etwa `"datum"` statt `"Datum"`.
+    PostgreSQL unterscheidet bei Namen in Anführungszeichen Gross und Klein,
+    und sein Hinweis nennt die richtige Spalte.
+  - ein Filter- oder Sortierfeld, das es nicht gibt:
+    `filters: invalid value "Beschlussnr"`.
+  - ein SQL-Syntaxfehler: «Invalid SQL: syntax error at end of input».
+
+  Neu stehen Host und Begründung in der Meldung, dazu der Hinweis, dass es
+  nichts ändert, dieselbe Anfrage erneut zu senden. Das gilt für alle Tools,
+  die CKAN abfragen. Ohne CKANs Fehlerumschlag bleibt es bei «HTTP-Fehler 409».
+
+  Dafür liest die Begründung jetzt auch CKANs zweite Form: Fehler je
+  Parameter, mit dem Parameternamen davor. Von mehrzeiligen Meldungen zählen
+  die erste Zeile und PostgreSQLs `HINT:`-Zeilen. Das SQL, wie CKAN es
+  umgebaut hat (`… AS blah LIMIT 32001`), und das Feld `info` bleiben draussen.
+  Das gilt auch für den 403 aus dem Eintrag oben; dessen gemessene
+  Begründungen sind einzeilig und ändern sich nicht.
+
+  HTTP 400 bleibt unverändert. CKAN antwortet damit gemessen nur auf einen
+  unbekannten Aktionsnamen, als blosse Zeichenkette ohne Umschlag. Die Tools
+  erreichen das nicht, weil ihre Aktionsnamen fest sind.
+
+  `scripts/record_fixtures.py` zeichnet neu `ckan_ungueltige_anfragen.json`
+  auf: drei Absagen (409), je neben derselben Anfrage in korrigierter Form
+  (200), und den 400. Die übrigen Fixtures sind dabei neu aufgezeichnet worden,
+  Stand 2026-12-14. Eine Kategorie zählt einen Datensatz mehr, und die Suche
+  «verkehr» hat an dritter Stelle einen anderen Treffer. Zwei Live-Tests prüfen
+  die Absagen an Spalte und Filterfeld, je mit Positivkontrolle.
 
 ## [0.8.1] - 2026-12-13
 

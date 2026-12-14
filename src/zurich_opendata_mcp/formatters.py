@@ -108,24 +108,56 @@ def md_cell(value: object) -> str:
 
 
 # Längste Begründung der Quelle, die in eine Fehlermeldung übernommen wird.
-# CKANs Absagen sind eine Zeile («Not authorized to call function
-# pg_catalog.extract»); was darüber hinausgeht, ist keine Begründung mehr.
+# CKANs Absagen sind kurz («Not authorized to call function
+# pg_catalog.extract», «filters: invalid value "Beschlussnr"»); was darüber
+# hinausgeht, ist keine Begründung mehr.
 REASON_MAX_CHARS = 300
 
 # Dieser Server sendet nirgends Zugangsdaten: Alle Quellen sind öffentlich.
 # «Zugriff verweigert» las sich für das Modell wie ein fehlender Schlüssel.
 _NO_CREDENTIALS = "Zugangsdaten helfen nicht — dieser Server arbeitet ohne."
 
+_NOT_A_FAULT = (
+    "Eine Absage an genau diese Anfrage, keine Störung: Dieselbe Anfrage erneut "
+    "zu senden, ändert nichts."
+)
+
+
+def _reason_text(message: str) -> str:
+    """Die erste Zeile einer Meldung und ihre ``HINT:``-Zeilen, auf eine Zeile.
+
+    Mehrzeilig sind gemessen (2026-12-14) nur die psycopg2-Meldungen, die CKAN
+    unter ``query`` weitergibt. Nach der ersten Zeile folgen dort ein Zeiger
+    auf die Fehlerstelle, PostgreSQLs Hinweis (``HINT:  Perhaps you meant to
+    reference the column "….Datum"``), das SQL, wie CKAN es umgebaut hat
+    (``… AS blah LIMIT 32001``), und ein Link zur SQLAlchemy-Doku. Nur der
+    Hinweis begründet etwas; das umgebaute SQL läse sich wie eine Änderung an
+    der eigenen Abfrage.
+    """
+    lines = [" ".join(line.split()) for line in message.splitlines()]
+    lines = [line for line in lines if line]
+    if not lines:
+        return ""
+    return " ".join([lines[0], *(line for line in lines[1:] if line.startswith("HINT:"))])
+
 
 def ckan_refusal_reason(response: httpx.Response) -> str | None:
     """CKANs eigene Begründung einer Absage, oder ``None``.
 
-    Gelesen wird nur ``error.message`` aus CKANs Fehlerumschlag
-    (``{"success": false, "error": {"message": …}}``), nie der übrige
-    Antwortkörper; Leerraum wird zusammengezogen, die Länge begrenzt. Fehlt
-    der Umschlag — HTML einer Firewall, ein Proxy, ein leerer Körper, das
-    JSON einer anderen API —, hat nicht CKAN geantwortet, und es gibt keine
-    Begründung, die sich auslesen lässt.
+    Gelesen wird nur ``error`` aus CKANs Fehlerumschlag
+    (``{"success": false, "error": {…}}``), nie der übrige Antwortkörper. CKAN
+    legt die Begründung dort auf zwei Arten ab (gemessen 2026-12-13/14): als
+    ``message`` — die 403-Absagen der SQL-Allowlist, «Invalid SQL: syntax
+    error at end of input» — oder je Parameter als Liste, etwa
+    ``{"filters": ['invalid value "Beschlussnr"']}``. Beides zählt, ein
+    Parameter mit seinem Namen davor, denn der Name ist die halbe Auskunft.
+    Nicht gelesen werden Schlüssel mit ``__`` (``__type``) und Werte, die
+    weder Zeichenkette noch Liste davon sind — ``info``, ein Objekt mit dem
+    SQL, wie CKAN es umgebaut hat. Die Länge ist begrenzt.
+
+    Fehlt der Umschlag — HTML einer Firewall, ein Proxy, ein leerer Körper,
+    das JSON einer anderen API —, hat nicht CKAN geantwortet, und es gibt
+    keine Begründung, die sich auslesen lässt.
     """
     try:
         data = response.json()
@@ -134,10 +166,22 @@ def ckan_refusal_reason(response: httpx.Response) -> str | None:
     if not isinstance(data, dict) or data.get("success") is not False:
         return None
     error = data.get("error")
-    message = error.get("message") if isinstance(error, dict) else None
-    if not isinstance(message, str):
+    if not isinstance(error, dict):
         return None
-    reason = " ".join(message.split())
+    parts: list[str] = []
+    for key, value in error.items():
+        if key.startswith("__"):
+            continue
+        if isinstance(value, str):
+            messages = [value]
+        elif isinstance(value, list):
+            messages = [m for m in value if isinstance(m, str)]
+        else:
+            continue
+        text = " / ".join(filter(None, map(_reason_text, messages)))
+        if text:
+            parts.append(text if key == "message" else f"{key}: {text}")
+    reason = "; ".join(parts)
     if len(reason) > REASON_MAX_CHARS:
         reason = reason[: REASON_MAX_CHARS - 1].rstrip() + "…"
     return reason or None
@@ -158,8 +202,7 @@ def _forbidden_message(prefix: str, e: httpx.HTTPStatusError) -> str:
     if reason:
         return (
             f"{prefix}HTTP 403 von {host}. Die Quelle lehnt diese Anfrage ab: «{reason}». "
-            "Eine Absage an genau diese Anfrage, keine Störung: Dieselbe Anfrage erneut "
-            "zu senden, ändert nichts. Die Anfrage so ändern, dass sie vermeidet, was die "
+            f"{_NOT_A_FAULT} Die Anfrage so ändern, dass sie vermeidet, was die "
             f"Begründung nennt. {_NO_CREDENTIALS}"
         )
     return (
@@ -167,6 +210,26 @@ def _forbidden_message(prefix: str, e: httpx.HTTPStatusError) -> str:
         "über die Daten: Daraus nicht schliessen, dass es sie nicht gibt. Ob die Quelle "
         "oder etwas auf dem Weg (Firewall, Proxy) abgewiesen hat und ob eine spätere "
         f"Wiederholung hilft, lässt sich aus der Antwort nicht ablesen. {_NO_CREDENTIALS}"
+    )
+
+
+def _invalid_message(prefix: str, e: httpx.HTTPStatusError) -> str:
+    """Meldung zu HTTP 409 — CKANs Code für eine ungültige Anfrage.
+
+    CKAN meldet so jeden Validierungsfehler (gemessen 2026-12-14: SQL-Syntax,
+    eine Spalte in falscher Schreibweise, ein Filter- oder Sortierfeld, das es
+    nicht gibt, keine Ganzzahl bei ``limit``). Mit Begründung ist die Absage
+    deterministisch wie beim 403. Ohne bleibt es bei der knappen Meldung von
+    bisher: Ein 409 ohne CKANs Umschlag ist nicht gemessen, und über ihn
+    lässt sich nichts sagen.
+    """
+    reason = ckan_refusal_reason(e.response)
+    if not reason:
+        return f"{prefix}HTTP-Fehler 409"
+    return (
+        f"{prefix}HTTP 409 von {e.request.url.host}. Die Quelle weist die Anfrage als "
+        f"ungültig zurück: «{reason}». {_NOT_A_FAULT} Die Anfrage so ändern, dass sie "
+        "behebt, was die Begründung nennt."
     )
 
 
@@ -187,6 +250,8 @@ def handle_api_error(e: Exception, context: str = "") -> str:
             return f"{prefix}Ressource nicht gefunden. Bitte ID/Name prüfen."
         elif status == 403:
             return _forbidden_message(prefix, e)
+        elif status == 409:
+            return _invalid_message(prefix, e)
         elif status == 429:
             return f"{prefix}Zu viele Anfragen. Bitte warten."
         return f"{prefix}HTTP-Fehler {status}"

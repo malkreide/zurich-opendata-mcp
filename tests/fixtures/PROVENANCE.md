@@ -2,7 +2,7 @@
 
 **Erzeugt von `scripts/record_fixtures.py`. Nicht von Hand pflegen.**
 
-Aufgezeichnet am **2026-12-13** von `https://data.stadt-zuerich.ch/api/3/action`.
+Aufgezeichnet am **2026-12-14** von `https://data.stadt-zuerich.ch/api/3/action`.
 
 Ohne Datum ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht
 mehr zu unterscheiden — die Datei sieht gleich aus, und niemand weiss,
@@ -18,31 +18,31 @@ diese Aufzeichnung angeht.
 ## `ckan_group_list.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_list?all_fields=true`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** vollstaendig, 21 Kategorien
 - **Groesse:** 11837 B
-- **SHA-256:** `c3a01c6e952a9c438e2e1e268f31ced7a7715ea2fc8005be6ed3aca2173cfc2e`
+- **SHA-256:** `da352ba56ece34e674dc923578839a0337d934a4099ef7e73a2e5404097a997a`
 
 ## `ckan_group_show.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_show?id=mobilitat&include_datasets=true`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Kategorie «mobilitat»; `packages` auf die ersten 3 von 10 gekuerzt, `package_count` unveraendert
-- **Groesse:** 27054 B
-- **SHA-256:** `b6ab05f25b82236a4cac757c6cfc44f096d734ec7841ed42184500f15a3dd85e`
+- **Groesse:** 21590 B
+- **SHA-256:** `f6c6f95b80798b0955d80c3ed560c8e94ed43a4e0208fcc940bcc0994d5b3828`
 
 ## `ckan_package_search.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_search?q=verkehr&rows=3`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Suche «verkehr» mit explizitem rows=3; `count` ist der echte Gesamtbestand der Suche (89), `results` sind 3
-- **Groesse:** 99889 B
-- **SHA-256:** `cb8c86a4c93ae455b23d2bf189ee1fc26319c0debe975906118bddc63e00e064`
+- **Groesse:** 110400 B
+- **SHA-256:** `1cd0ddb8f046e717e146850777c977022fb7800f019fb0de68c8e410b5239a58`
 
 ## `ckan_package_search_no_rows.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_search?q=verkehr (ohne rows)`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** nur die beiden Zahlen: wie viele es gibt und wie viele ohne `rows` kommen. Der Beleg dafuer, dass das Weglassen des Parameters eine willkuerliche Teilmenge liefert und keine Vollmenge
 - **Groesse:** 36 B
 - **SHA-256:** `2eeaea6fdc7734f14efd9017c67ff6a19cca62edd8c5685a7310bb190b07805c`
@@ -50,7 +50,7 @@ diese Aufzeichnung angeht.
 ## `ckan_datastore_sql.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT * FROM "90410203-4b4f-4a65-9015-1fca2792e04d" LIMIT 3`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Luftqualitaet stuendlich, `SELECT *` mit LIMIT 3; vollstaendig, samt der internen Spalten `_id` und `_full_text`
 - **Groesse:** 1795 B
 - **SHA-256:** `cdac6e5035446ad46b67c3e33795b23869c897afcff651ce2c90298b4ee519af`
@@ -58,7 +58,7 @@ diese Aufzeichnung angeht.
 ## `ckan_strb_departemente.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT "Federfuhrendes Departement" AS departement, COUNT(*) AS n, MIN("Beschlussdatum") AS von, MAX("Beschlussdatum") AS bis FROM "35c97bec-f8de-4521-814e-704dc98f71a2" GROUP BY 1 ORDER BY 1`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Stadtratsbeschluesse: jede Schreibweise des federfuehrenden Departements mit Anzahl und erstem/letztem Datum; vollstaendig, 42 Schreibweisen
 - **Groesse:** 6193 B
 - **SHA-256:** `72548631ceaa828f08861ae4634862cf439c46904cf4e8ea694d10ac2b284291`
@@ -66,7 +66,7 @@ diese Aufzeichnung angeht.
 ## `ckan_strb_detail_zwilling.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search?resource_id=35c97bec-f8de-4521-814e-704dc98f71a2&filters={"Beschlussnummer": "3803/2026"}&limit=10`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Stadtratsbeschluss 3803/2026 mit den Parametern von `zurich_strb_detail`; vollstaendig, beide Zeilen (mit und ohne «STRB signiert» im Titel)
 - **Groesse:** 1990 B
 - **SHA-256:** `3fc31e022fba67f42cc6bbe599922e9a3ee5ae2b87dfc36a2bfa2b2fdb2afc3d`
@@ -74,7 +74,7 @@ diese Aufzeichnung angeht.
 ## `ckan_strb_filter_mit_escape.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT "Titel", "Beschlussnummer", "Beschlussdatum", "Federfuhrendes Departement", "Link" FROM "35c97bec-f8de-4521-814e-704dc98f71a2" WHERE "Federfuhrendes Departement" ILIKE '%SSD%' ESCAPE '!' AND "Beschlussdatum" >= '2026-11-01' AND "Beschlussdatum" <= '2026-11-30' ORDER BY "Beschlussdatum" DESC LIMIT 5`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Stadtratsbeschluesse, Filter {'departement': 'SSD', 'datum_von': '2026-11-01', 'datum_bis': '2026-11-30'} in der Form von 0.8.0 (`ESCAPE '!'`); vollstaendig, Status und Antwortkoerper
 - **Groesse:** 799 B
 - **SHA-256:** `dc4eab9bb051b4aa5cd98a7d20ce07b8d756915e9785315ac960ce74958af875`
@@ -82,7 +82,15 @@ diese Aufzeichnung angeht.
 ## `ckan_strb_filter_ohne_escape.json`
 
 - **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql?sql=SELECT "Titel", "Beschlussnummer", "Beschlussdatum", "Federfuhrendes Departement", "Link" FROM "35c97bec-f8de-4521-814e-704dc98f71a2" WHERE ("Federfuhrendes Departement" ILIKE '%Schul- und Sportdepartement%' AND "Beschlussdatum" >= '2026-11-01' AND "Beschlussdatum" <= '2026-11-30') AND NOT ("Titel" ILIKE 'STRB signiert%' AND EXISTS (SELECT 1 FROM "35c97bec-f8de-4521-814e-704dc98f71a2" AS zwilling WHERE zwilling."Beschlussnummer" = "35c97bec-f8de-4521-814e-704dc98f71a2"."Beschlussnummer" AND zwilling."Titel" NOT ILIKE 'STRB signiert%')) ORDER BY "Beschlussdatum" DESC, "_id" DESC LIMIT 5`
-- **Aufgezeichnet:** 2026-12-13
+- **Aufgezeichnet:** 2026-12-14
 - **Auswahl:** Stadtratsbeschluesse, derselbe Filter {'departement': 'SSD', 'datum_von': '2026-11-01', 'datum_bis': '2026-11-30'} mit der SQL von `_strb_sql` (LIMIT 5); vollstaendig, Status und Antwortkoerper
 - **Groesse:** 3471 B
 - **SHA-256:** `e27198a30ba17ee605392a9963b2c7e956358d5f7bd9255c44fd79ec86d8e454`
+
+## `ckan_ungueltige_anfragen.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search_sql, /datastore_search, /datastore_serach (Parameter je Fall in der Datei)`
+- **Aufgezeichnet:** 2026-12-14
+- **Auswahl:** ungueltige Anfragen mit falsch geschriebenem Spalten- und Feldnamen und unfertigem WHERE (je 409), dieselben korrigiert (je 200), ein unbekannter Aktionsname (400); vollstaendig, Status und Antwortkoerper
+- **Groesse:** 5611 B
+- **SHA-256:** `6ea14eca07c688d8befb949f47d32ae9369724ef572cd903c09edf6f94423c12`

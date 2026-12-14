@@ -9,7 +9,7 @@ import pytest
 import respx
 from fixture_data import fixture_json
 
-from zurich_opendata_mcp.config import CKAN_API_URL
+from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL
 from zurich_opendata_mcp.formatters import REASON_MAX_CHARS, ckan_refusal_reason, handle_api_error
 
 # ─── formatters.render_dataset_summary optional branches ─────────────────────
@@ -136,13 +136,106 @@ def test_ckan_reason_is_flattened_and_bounded():
         body = {"success": False, "error": {"message": message}}
         return ckan_refusal_reason(httpx.Response(403, json=body))
 
-    assert reason("Zeile eins\n\n   Zeile zwei") == "Zeile eins Zeile zwei"
+    assert reason("Zeile  eins\t mit   Leerraum") == "Zeile eins mit Leerraum"
+    # Ab der zweiten Zeile zählen nur PostgreSQLs Hinweise; der reale Fall
+    # steht in test_409_with_ckan_reason_names_it (sql_spalte).
+    assert reason("\n Zeile eins\nZeile zwei\nHINT:  ein   Hinweis") == (
+        "Zeile eins HINT: ein Hinweis"
+    )
     at_limit = "x" * REASON_MAX_CHARS
     assert reason(at_limit) == at_limit
     cut = reason("Grund " * 200)
     assert cut is not None
     assert len(cut) <= REASON_MAX_CHARS
     assert cut.endswith("Grund…")
+
+
+def test_ckan_reason_names_each_parameter():
+    """CKANs Fehler je Parameter: der Name vorn, mehrere Meldungen und
+    mehrere Parameter getrennt. Die Form — eine Liste von Zeichenketten je
+    Parameter — ist aufgezeichnet (ckan_ungueltige_anfragen.json, filter_feld);
+    zwei Meldungen für `limit` gemessen am 2026-12-14 («Ungültige Ganzzahl»,
+    «Bitte gib eine Ganzzahl ein»)."""
+    body = {
+        "success": False,
+        "error": {
+            "limit": ["Ungültige Ganzzahl", 7, "Bitte gib eine Ganzzahl ein"],
+            "offset": ["Ungültige Ganzzahl"],
+            "__type": "Validation Error",
+        },
+    }
+
+    assert ckan_refusal_reason(httpx.Response(409, json=body)) == (
+        "limit: Ungültige Ganzzahl / Bitte gib eine Ganzzahl ein; offset: Ungültige Ganzzahl"
+    )
+
+
+# ─── formatters.handle_api_error: HTTP 409 und 400 ───────────────────────────
+
+
+def _recorded_error(key: str) -> httpx.HTTPStatusError:
+    """Eine aufgezeichnete Absage aus ckan_ungueltige_anfragen.json (2026-12-14)."""
+    recorded = fixture_json("ckan_ungueltige_anfragen")[key]
+    request = httpx.Request("GET", f"{CKAN_API_URL}/{recorded['aktion']}")
+    response = httpx.Response(recorded["status"], json=recorded["body"], request=request)
+    return httpx.HTTPStatusError(str(recorded["status"]), request=request, response=response)
+
+
+@pytest.mark.parametrize(
+    "key, reason",
+    [
+        ("sql_syntax", "Invalid SQL: syntax error at end of input"),
+        (
+            "sql_spalte",
+            'query: (psycopg2.errors.UndefinedColumn) column "datum" does not exist '
+            "HINT: Perhaps you meant to reference the column "
+            f'"{AIR_QUALITY_RESOURCE_ID}.Datum".',
+        ),
+        ("filter_feld", 'filters: invalid value "Beschlussnr"'),
+    ],
+)
+def test_409_with_ckan_reason_names_it(key, reason):
+    """Bis hierher hiess jeder dieser Fehler «HTTP-Fehler 409». Das Modell
+    erfuhr nicht, dass die Spalte «Datum» heisst oder das Feld
+    «Beschlussnummer», und konnte nur raten oder aufgeben."""
+    result = handle_api_error(_recorded_error(key), "Test")
+
+    assert result.startswith(
+        "Fehler bei Test: HTTP 409 von data.stadt-zuerich.ch. "
+        "Die Quelle weist die Anfrage als ungültig zurück: "
+    )
+    assert f"«{reason}»" in result
+    assert "Dieselbe Anfrage erneut zu senden, ändert nichts." in result
+    # Kein Zugangsproblem: Der Satz gehört zum 403.
+    assert "Zugangsdaten" not in result
+
+
+def test_409_reason_leaves_out_what_ckan_rebuilt():
+    """Die psycopg2-Meldung trägt nach der ersten Zeile CKANs umgebautes SQL
+    (`… AS blah LIMIT 32001`) und einen Link, `info` dasselbe SQL noch
+    einmal. Das gehört nicht in die Begründung: Es läse sich wie eine
+    Änderung an der eigenen Abfrage."""
+    result = handle_api_error(_recorded_error("sql_spalte"), "Test")
+
+    # Anker: Ohne ihn bestünde der Test auch, wenn gar keine Begründung käme.
+    assert 'column "datum" does not exist' in result
+    for noise in ("LINE 1", "AS blah", "32001", "sqlalche.me", "info:", "statement"):
+        assert noise not in result
+
+
+@pytest.mark.parametrize(
+    "exc, expected",
+    [
+        (_http_error(409), "Fehler bei Test: HTTP-Fehler 409"),
+        (_recorded_error("aktion_unbekannt"), "Fehler bei Test: HTTP-Fehler 400"),
+    ],
+    ids=["409-ohne-umschlag", "400-aufgezeichnet"],
+)
+def test_409_and_400_without_ckan_reason_stay_terse(exc, expected):
+    """Ohne CKANs Umschlag bleibt es bei der Meldung von bisher. CKANs
+    einziger gemessener 400 — ein unbekannter Aktionsname — ist eine blosse
+    Zeichenkette; die Tools erreichen ihn nicht, ihre Aktionsnamen sind fest."""
+    assert handle_api_error(exc, "Test") == expected
 
 
 # ─── http_client.ckan_request unsuccessful response ──────────────────────────
