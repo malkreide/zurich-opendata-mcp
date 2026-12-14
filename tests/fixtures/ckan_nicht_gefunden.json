@@ -1,0 +1,499 @@
+{
+  "katalog": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "sid_dav_verkehrszaehlung_miv_od2031"
+    },
+    "status": 200,
+    "body": {
+      "success": true,
+      "result": {
+        "name": "sid_dav_verkehrszaehlung_miv_od2031",
+        "resources": [
+          {
+            "id": "787c92cf-724a-45cd-b6fc-210c57864707",
+            "format": "parquet",
+            "datastore_active": false
+          },
+          {
+            "id": "e9af01b4-a18a-4076-b0a4-a88708f6f6e2",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "89b2179c-19a5-41dc-baac-3ee3d6a42927",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "c1855626-88e1-4d48-99c8-00b049aae900",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "4492d891-a366-49b9-b0f2-fabaa8015d47",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "bc2d7c35-de13-45e9-be21-538d9eab3653",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "b2b5730d-b816-4c20-a3a3-ab2567f81574",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "44607195-a2ad-4f9b-b6f1-d26c003d85a2",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "fa64fa70-6328-4d47-bcf0-1eff694d7c22",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "d5963dee-7841-4e64-9268-6c850a2fc497",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "f873cc29-96ac-4b2f-b175-f733513e4012",
+            "format": "CSV",
+            "datastore_active": false
+          },
+          {
+            "id": "f454b4d5-7570-4547-8ee0-2bde785ec628",
+            "format": "CSV",
+            "datastore_active": false
+          },
+          {
+            "id": "62457f7f-c247-4b87-beee-5677d98d7cf4",
+            "format": "CSV",
+            "datastore_active": true
+          },
+          {
+            "id": "cdb43ead-a065-40a5-9565-56f6cfe95b5e",
+            "format": "CSV",
+            "datastore_active": false
+          },
+          {
+            "id": "4b5aa585-a9f6-4cda-b626-4878d7c954bf",
+            "format": "CSV",
+            "datastore_active": false
+          },
+          {
+            "id": "a0af24df-7b7f-4951-a08b-9391778c92d7",
+            "format": "CSV",
+            "datastore_active": false
+          },
+          {
+            "id": "255174f3-85df-42fd-85aa-fbde6ddd07df",
+            "format": "ZIP",
+            "datastore_active": false
+          }
+        ]
+      }
+    }
+  },
+  "datensatz_unbekannt": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "sid_dav_verkehrszaehlung_miv_od2031_gibtsnicht"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=package_show",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "datensatz_mit_ressourcen_id": {
+    "aktion": "package_show",
+    "parameter": {
+      "id": "e9af01b4-a18a-4076-b0a4-a88708f6f6e2"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=package_show",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "ressource_unbekannt": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "00000000-0000-0000-0000-000000000000",
+      "limit": "1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden: Resource \"00000000-0000-0000-0000-000000000000\" was not found."
+      },
+      "success": false
+    }
+  },
+  "ressource_datensatzname": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "sid_dav_verkehrszaehlung_miv_od2031",
+      "limit": "1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden: Resource \"sid_dav_verkehrszaehlung_miv_od2031\" was not found."
+      },
+      "success": false
+    }
+  },
+  "ressource_nicht_im_datastore": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "f873cc29-96ac-4b2f-b175-f733513e4012",
+      "limit": "1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden: Resource \"f873cc29-96ac-4b2f-b175-f733513e4012\" was not found."
+      },
+      "success": false
+    }
+  },
+  "ressource_im_datastore": {
+    "aktion": "datastore_search",
+    "parameter": {
+      "resource_id": "e9af01b4-a18a-4076-b0a4-a88708f6f6e2",
+      "limit": "1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search",
+      "success": true,
+      "result": {
+        "include_total": true,
+        "limit": 1,
+        "records_format": "objects",
+        "resource_id": "e9af01b4-a18a-4076-b0a4-a88708f6f6e2",
+        "total_estimation_threshold": null,
+        "records": [
+          {
+            "_id": 1,
+            "MSID": "Z001M001",
+            "MSName": "Unbekannt",
+            "ZSID": "Z001",
+            "ZSName": "Seestrasse (Strandbad Wollishofen)",
+            "Achse": "Seestrasse",
+            "HNr": "451",
+            "Hoehe": "Unbekannt",
+            "EKoord": "2683009.89",
+            "NKoord": "1243936.2",
+            "Richtung": "auswärts",
+            "Knummer": "789",
+            "Kname": "Badanstalt Wollishofen",
+            "AnzDetektoren": "1",
+            "D1ID": "2",
+            "D2ID": "Unbekannt",
+            "D3ID": "Unbekannt",
+            "D4ID": "Unbekannt",
+            "MessungDatZeit": "2026-01-01T00:00:00",
+            "LieferDat": "2026-11-19",
+            "AnzFahrzeuge": "220",
+            "AnzFahrzeugeStatus": "Gemessen"
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int"
+          },
+          {
+            "id": "MSID",
+            "type": "text"
+          },
+          {
+            "id": "MSName",
+            "type": "text"
+          },
+          {
+            "id": "ZSID",
+            "type": "text"
+          },
+          {
+            "id": "ZSName",
+            "type": "text"
+          },
+          {
+            "id": "Achse",
+            "type": "text"
+          },
+          {
+            "id": "HNr",
+            "type": "text"
+          },
+          {
+            "id": "Hoehe",
+            "type": "text"
+          },
+          {
+            "id": "EKoord",
+            "type": "text"
+          },
+          {
+            "id": "NKoord",
+            "type": "text"
+          },
+          {
+            "id": "Richtung",
+            "type": "text"
+          },
+          {
+            "id": "Knummer",
+            "type": "text"
+          },
+          {
+            "id": "Kname",
+            "type": "text"
+          },
+          {
+            "id": "AnzDetektoren",
+            "type": "text"
+          },
+          {
+            "id": "D1ID",
+            "type": "text"
+          },
+          {
+            "id": "D2ID",
+            "type": "text"
+          },
+          {
+            "id": "D3ID",
+            "type": "text"
+          },
+          {
+            "id": "D4ID",
+            "type": "text"
+          },
+          {
+            "id": "MessungDatZeit",
+            "type": "text"
+          },
+          {
+            "id": "LieferDat",
+            "type": "text"
+          },
+          {
+            "id": "AnzFahrzeuge",
+            "type": "text"
+          },
+          {
+            "id": "AnzFahrzeugeStatus",
+            "type": "text"
+          }
+        ],
+        "_links": {
+          "start": "/api/3/action/datastore_search?resource_id=e9af01b4-a18a-4076-b0a4-a88708f6f6e2&limit=1",
+          "next": "/api/3/action/datastore_search?resource_id=e9af01b4-a18a-4076-b0a4-a88708f6f6e2&limit=1&offset=1"
+        },
+        "total": 1674672,
+        "total_was_estimated": false
+      }
+    }
+  },
+  "sql_unbekannt": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT * FROM \"00000000-0000-0000-0000-000000000000\" LIMIT 1"
+    },
+    "status": 404,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "__type": "Not Found Error",
+        "message": "Nicht gefunden"
+      },
+      "success": false
+    }
+  },
+  "sql_nicht_im_datastore": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT * FROM \"f873cc29-96ac-4b2f-b175-f733513e4012\" LIMIT 1"
+    },
+    "status": 409,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "error": {
+        "query": [
+          "(psycopg2.errors.UndefinedTable) relation \"f873cc29-96ac-4b2f-b175-f733513e4012\" does not exist\nLINE 1: SELECT * FROM (SELECT * FROM \"f873cc29-96ac-4b2f-b175-f73351...\n                                     ^\n\n[SQL: SELECT * FROM (SELECT * FROM \"f873cc29-96ac-4b2f-b175-f733513e4012\" LIMIT 1) AS blah LIMIT 32001 ;]\n(Background on this error at: https://sqlalche.me/e/14/f405)"
+        ],
+        "info": {
+          "statement": [
+            "SELECT * FROM (SELECT * FROM \"f873cc29-96ac-4b2f-b175-f733513e4012\" LIMIT 1) AS blah LIMIT 32001 ;"
+          ],
+          "params": [
+            {}
+          ],
+          "orig": [
+            "relation \"f873cc29-96ac-4b2f-b175-f733513e4012\" does not exist\nLINE 1: SELECT * FROM (SELECT * FROM \"f873cc29-96ac-4b2f-b175-f73351...\n                                     ^\n"
+          ]
+        },
+        "__type": "Validation Error"
+      },
+      "success": false
+    }
+  },
+  "sql_im_datastore": {
+    "aktion": "datastore_search_sql",
+    "parameter": {
+      "sql": "SELECT * FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1"
+    },
+    "status": 200,
+    "body": {
+      "help": "https://ckan-prod.zurich.datopian.com/api/3/action/help_show?name=datastore_search_sql",
+      "success": true,
+      "result": {
+        "sql": "SELECT * FROM \"e9af01b4-a18a-4076-b0a4-a88708f6f6e2\" LIMIT 1",
+        "records": [
+          {
+            "_id": 1,
+            "_full_text": "'-01':22,23 '-11':28 '-19':29 '00':25,26 '1':16 '1243936.2':11 '2':17 '2026':21,27 '220':30 '2683009.89':10 '451':8 '789':13 'auswärt':12 'badanstalt':14 'gemessen':31 'seestrass':4,7 'strandbad':5 't00':24 'unbekannt':2,9,18,19,20 'wollishofen':6,15 'z001':3 'z001m001':1",
+            "MSID": "Z001M001",
+            "MSName": "Unbekannt",
+            "ZSID": "Z001",
+            "ZSName": "Seestrasse (Strandbad Wollishofen)",
+            "Achse": "Seestrasse",
+            "HNr": "451",
+            "Hoehe": "Unbekannt",
+            "EKoord": "2683009.89",
+            "NKoord": "1243936.2",
+            "Richtung": "auswärts",
+            "Knummer": "789",
+            "Kname": "Badanstalt Wollishofen",
+            "AnzDetektoren": "1",
+            "D1ID": "2",
+            "D2ID": "Unbekannt",
+            "D3ID": "Unbekannt",
+            "D4ID": "Unbekannt",
+            "MessungDatZeit": "2026-01-01T00:00:00",
+            "LieferDat": "2026-11-19",
+            "AnzFahrzeuge": "220",
+            "AnzFahrzeugeStatus": "Gemessen"
+          }
+        ],
+        "fields": [
+          {
+            "id": "_id",
+            "type": "int4"
+          },
+          {
+            "id": "_full_text",
+            "type": "tsvector"
+          },
+          {
+            "id": "MSID",
+            "type": "text"
+          },
+          {
+            "id": "MSName",
+            "type": "text"
+          },
+          {
+            "id": "ZSID",
+            "type": "text"
+          },
+          {
+            "id": "ZSName",
+            "type": "text"
+          },
+          {
+            "id": "Achse",
+            "type": "text"
+          },
+          {
+            "id": "HNr",
+            "type": "text"
+          },
+          {
+            "id": "Hoehe",
+            "type": "text"
+          },
+          {
+            "id": "EKoord",
+            "type": "text"
+          },
+          {
+            "id": "NKoord",
+            "type": "text"
+          },
+          {
+            "id": "Richtung",
+            "type": "text"
+          },
+          {
+            "id": "Knummer",
+            "type": "text"
+          },
+          {
+            "id": "Kname",
+            "type": "text"
+          },
+          {
+            "id": "AnzDetektoren",
+            "type": "text"
+          },
+          {
+            "id": "D1ID",
+            "type": "text"
+          },
+          {
+            "id": "D2ID",
+            "type": "text"
+          },
+          {
+            "id": "D3ID",
+            "type": "text"
+          },
+          {
+            "id": "D4ID",
+            "type": "text"
+          },
+          {
+            "id": "MessungDatZeit",
+            "type": "text"
+          },
+          {
+            "id": "LieferDat",
+            "type": "text"
+          },
+          {
+            "id": "AnzFahrzeuge",
+            "type": "text"
+          },
+          {
+            "id": "AnzFahrzeugeStatus",
+            "type": "text"
+          }
+        ]
+      }
+    }
+  }
+}

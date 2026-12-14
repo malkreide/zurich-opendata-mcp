@@ -72,6 +72,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   «verkehr» hat an dritter Stelle einen anderen Treffer. Zwei Live-Tests prüfen
   die Absagen an Spalte und Filterfeld, je mit Positivkontrolle.
 
+- **HTTP 404 behauptet nicht mehr, die ID sei falsch.** Bisher hiess jeder 404
+  «Ressource nicht gefunden. Bitte ID/Name prüfen.». Gemessen am 2026-12-14
+  stimmt das in zwei Fällen nicht.
+
+  - **Die Ressource gibt es.** `zurich_datastore_query` bekommt denselben 404
+    für eine CSV-Datei, die im Katalog steht und nur nicht im DataStore liegt,
+    wie für eine ID, die es nicht gibt. Auch ein Datensatzname statt einer
+    Ressourcen-ID bekommt ihn. CKANs Text ist in allen drei Fällen derselbe:
+    «Nicht gefunden: Resource "…" was not found.».
+  - **Die ID stammt aus der Konfiguration.** Bei den meisten Tools, etwa
+    Wetter, Luftqualität und Stadtratsbeschlüsse, kommt die ID nicht vom
+    Aufrufer. Ein 404 dort heisst, dass die Konfiguration des Servers veraltet
+    ist. Das Modell hat dann nichts zu prüfen.
+
+  Neu nennt die Meldung den Host und zitiert CKANs Text. Meist ist das nur
+  «Nicht gefunden». Dazu kommt der Hinweis, dass es nichts ändert, dieselbe
+  Anfrage erneut zu senden. Einen Rat geben nur noch die drei Tools, bei denen
+  die ID vom Aufrufer kommt, und er nennt nur gemessene Fälle:
+
+  - `zurich_datastore_query` nennt die drei Fälle, die CKAN gleich beantwortet,
+    und dass `zurich_get_dataset` die Ressourcen im DataStore markiert.
+  - `zurich_datastore_sql` sagt, dass CKAN eine der IDs nicht kennt. Eine
+    Ressource ausserhalb des DataStore beantwortet CKAN hier anders, mit 409
+    «relation … does not exist».
+  - `zurich_get_dataset` verweist auf `zurich_search_datasets` und darauf, dass
+    eine Ressourcen-ID hier ebenfalls nicht gefunden wird.
+
+  Ohne CKANs Fehlerumschlag sagt die Meldung nur, dass sich aus der Antwort
+  nicht ablesen lässt, ob der Eintrag fehlt oder die Adresse des Dienstes nicht
+  mehr stimmt. Einen Rat gibt es dann nicht.
+
+  `scripts/record_fixtures.py` zeichnet neu `ckan_nicht_gefunden.json` auf: den
+  Katalogeintrag eines Datensatzes, der beide Arten von Ressourcen führt, dazu
+  jeden der Fälle oben und die Ressource im DataStore als Positivkontrolle. Die
+  beiden Ressourcen wählt das Skript bei jeder Aufzeichnung aus dem Katalog. Ein
+  Test prüft an der Aufzeichnung die Prämisse der Ratschläge: Er fällt, sobald
+  CKAN die Fälle unterscheidet. Ein Live-Test prüft dieselbe Prämisse an der
+  Quelle.
+
 ## [0.8.1] - 2026-12-13
 
 Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen

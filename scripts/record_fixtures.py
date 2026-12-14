@@ -13,7 +13,8 @@ stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
 `datastore_search_sql` fuer `zurich_datastore_sql` und vier fuer die
 Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
 Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
-zuletzt ungueltige Anfragen neben ihrer korrigierten Form. Die
+ungueltige Anfragen neben ihrer korrigierten Form und zuletzt, wofuer CKAN
+«nicht gefunden» meldet. Die
 Auswahlregel je
 Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
@@ -124,6 +125,35 @@ UNGUELTIG: list[tuple[str, str, dict[str, str], int]] = [
     ),
     ("aktion_unbekannt", "datastore_serach", {}, 400),
 ]
+# Wofuer CKAN 404 sendet: ein Datensatz, der Ressourcen im DataStore fuehrt und
+# CSV-Dateien, die nur zum Herunterladen dastehen. Welche zwei Ressourcen
+# abgefragt werden, entscheidet die Aufzeichnung anhand des Katalogs; eine fest
+# eingetragene ID waere nach der naechsten Jahreslieferung womoeglich falsch.
+NF_DATASET = "sid_dav_verkehrszaehlung_miv_od2031"
+NF_NIL = "00000000-0000-0000-0000-000000000000"
+
+
+def capture(
+    c: httpx.Client, key: str, action: str, params: dict[str, str], status: int
+) -> dict[str, object]:
+    """Eine Anfrage mit erwartetem Status, festgehalten samt Antwortkoerper.
+
+    Weicht der Status oder die Form des Koerpers ab, bricht die Aufzeichnung
+    ab, statt eine Fixture zu schreiben, die etwas anderes belegt.
+    """
+    r = c.get(f"{CKAN}/{action}", params=params)
+    body = r.json()
+    if status == 400:
+        # Gemessen: eine blosse Zeichenkette, kein Umschlag.
+        shape_ok = not isinstance(body, dict)
+    else:
+        shape_ok = isinstance(body, dict) and body.get("success") is (status == 200)
+    if r.status_code != status or not shape_ok:
+        raise SystemExit(
+            f"{action} ({key}): HTTP {r.status_code} statt {status}, oder die Form des "
+            "Koerpers hat gewechselt — dann ckan_refusal_reason in formatters.py pruefen."
+        )
+    return {"aktion": action, "parameter": params, "status": r.status_code, "body": body}
 
 
 def record() -> int:
@@ -332,27 +362,7 @@ def record() -> int:
         # 10) Ungueltige Anfragen samt ihrer Korrektur. Status und Koerper
         #     werden festgehalten; weicht der Status ab, bricht die Aufzeichnung
         #     ab, statt eine Fixture zu schreiben, die etwas anderes belegt.
-        invalid: dict[str, object] = {}
-        for key, action, params, status in UNGUELTIG:
-            r = c.get(f"{CKAN}/{action}", params=params)
-            body = r.json()
-            if status == 400:
-                # Gemessen: eine blosse Zeichenkette, kein Umschlag.
-                shape_ok = not isinstance(body, dict)
-            else:
-                shape_ok = isinstance(body, dict) and body.get("success") is (status == 200)
-            if r.status_code != status or not shape_ok:
-                raise SystemExit(
-                    f"{action} ({key}): HTTP {r.status_code} statt {status}, oder die "
-                    "Form des Koerpers hat gewechselt — dann ckan_refusal_reason in "
-                    "formatters.py pruefen."
-                )
-            invalid[key] = {
-                "aktion": action,
-                "parameter": params,
-                "status": r.status_code,
-                "body": body,
-            }
+        invalid = {key: capture(c, key, *case) for key, *case in UNGUELTIG}
         write(
             "ckan_ungueltige_anfragen.json",
             invalid,
@@ -361,6 +371,97 @@ def record() -> int:
             "ungueltige Anfragen mit falsch geschriebenem Spalten- und Feldnamen und "
             "unfertigem WHERE (je 409), dieselben korrigiert (je 200), ein "
             "unbekannter Aktionsname (400); vollstaendig, Status und Antwortkoerper",
+        )
+
+        # 11) Wofuer CKAN 404 sendet. Zuerst der Katalogeintrag, aus dem die
+        #     beiden Ressourcen stammen: eine im DataStore, eine CSV nur zum
+        #     Herunterladen. Er belegt, dass es die zweite gibt, obwohl
+        #     datastore_search sie «not found» nennt.
+        r = c.get(f"{CKAN}/package_show", params={"id": NF_DATASET})
+        r.raise_for_status()
+        package = unwrap(r)
+        resources = [
+            {
+                "id": res["id"],
+                "format": res.get("format"),
+                "datastore_active": bool(res.get("datastore_active")),
+            }
+            for res in package.get("resources", [])
+        ]
+        indexed = next((res["id"] for res in resources if res["datastore_active"]), None)
+        download = next(
+            (
+                res["id"]
+                for res in resources
+                if not res["datastore_active"] and str(res["format"]).upper() == "CSV"
+            ),
+            None,
+        )
+        if not indexed or not download:
+            raise SystemExit(
+                f"package_show {NF_DATASET}: keine Ressource im DataStore oder keine CSV "
+                "ausserhalb davon — einen anderen Datensatz waehlen."
+            )
+        not_found: dict[str, object] = {
+            "katalog": {
+                "aktion": "package_show",
+                "parameter": {"id": NF_DATASET},
+                "status": r.status_code,
+                "body": {"success": True, "result": {"name": NF_DATASET, "resources": resources}},
+            }
+        }
+        cases: list[tuple[str, str, dict[str, str], int]] = [
+            ("datensatz_unbekannt", "package_show", {"id": f"{NF_DATASET}_gibtsnicht"}, 404),
+            ("datensatz_mit_ressourcen_id", "package_show", {"id": indexed}, 404),
+            ("ressource_unbekannt", "datastore_search", {"resource_id": NF_NIL, "limit": "1"}, 404),
+            (
+                "ressource_datensatzname",
+                "datastore_search",
+                {"resource_id": NF_DATASET, "limit": "1"},
+                404,
+            ),
+            (
+                "ressource_nicht_im_datastore",
+                "datastore_search",
+                {"resource_id": download, "limit": "1"},
+                404,
+            ),
+            (
+                "ressource_im_datastore",
+                "datastore_search",
+                {"resource_id": indexed, "limit": "1"},
+                200,
+            ),
+            (
+                "sql_unbekannt",
+                "datastore_search_sql",
+                {"sql": f'SELECT * FROM "{NF_NIL}" LIMIT 1'},
+                404,
+            ),
+            (
+                "sql_nicht_im_datastore",
+                "datastore_search_sql",
+                {"sql": f'SELECT * FROM "{download}" LIMIT 1'},
+                409,
+            ),
+            (
+                "sql_im_datastore",
+                "datastore_search_sql",
+                {"sql": f'SELECT * FROM "{indexed}" LIMIT 1'},
+                200,
+            ),
+        ]
+        not_found.update({key: capture(c, key, *case) for key, *case in cases})
+        write(
+            "ckan_nicht_gefunden.json",
+            not_found,
+            f"{CKAN}/package_show, /datastore_search, /datastore_search_sql "
+            "(Parameter je Fall in der Datei)",
+            f"Datensatz {NF_DATASET}: der Katalogeintrag, gekuerzt auf Name und je Ressource "
+            "id, format, datastore_active; dazu unbekannter Datensatz, Ressourcen-ID statt "
+            "Datensatzname, unbekannte Ressource, Datensatzname statt Ressourcen-ID, CSV "
+            "ausserhalb des DataStore (je 404, per SQL 409), die Ressource im DataStore "
+            "(200); vollstaendig, Status und Antwortkoerper",
         )
 
     _write_provenance(recorded_at, entries)

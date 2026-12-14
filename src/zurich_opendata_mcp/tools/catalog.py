@@ -28,6 +28,15 @@ from ..models import (
     tool_result,
 )
 
+# Was der Aufrufer nach einem 404 von `package_show` prüfen kann. CKAN
+# begründet nur mit «Nicht gefunden», auch für eine Ressourcen-ID an Stelle des
+# Datensatznamens (gemessen 2026-12-14, tests/fixtures/ckan_nicht_gefunden.json).
+_DATASET_NOT_FOUND = (
+    "Den Namen oder die ID des Datensatzes prüfen; zurich_search_datasets liefert sie. "
+    "Eine Ressourcen-ID bezeichnet eine Datei in einem Datensatz, nicht den Datensatz, "
+    "und wird hier ebenfalls nicht gefunden."
+)
+
 
 class SearchDatasetsInput(BaseModel):
     """Input für die Datensatz-Suche."""
@@ -186,7 +195,7 @@ async def zurich_get_dataset(
         return tool_result("\n".join(lines), model)
 
     except Exception as e:
-        msg = handle_api_error(e, "Datensatz-Details")
+        msg = handle_api_error(e, "Datensatz-Details", not_found=_DATASET_NOT_FOUND)
         return tool_result(msg, GetDatasetResult(error=msg), is_error=True)
 
 

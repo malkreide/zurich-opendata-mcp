@@ -13,6 +13,7 @@ import respx
 from fixture_data import fixture_json
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL, STRB_RESOURCE_ID
+from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.tools.datastore import (
     DatastoreQueryInput,
     DatastoreSqlInput,
@@ -268,6 +269,100 @@ async def test_query_with_misspelled_filter_field_names_the_parameter():
     assert route.called
     assert result.startswith("Fehler bei DataStore-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
     assert '«filters: invalid value "Beschlussnr"»' in result
+
+
+# ─── HTTP 404: was CKAN damit meint ──────────────────────────────────────────
+
+
+def test_recorded_404s_do_not_tell_missing_from_not_indexed():
+    """Die Prämisse der 404-Ratschläge, an der Aufzeichnung geprüft
+    (ckan_nicht_gefunden.json). Ändert CKAN sein Verhalten, fällt dieser Test
+    nach der nächsten Aufzeichnung — vor dem Rat, der dann nicht mehr stimmt.
+
+    `datastore_search` meldet eine Ressource, die im Katalog steht, aber nicht
+    im DataStore liegt, wörtlich wie eine ID, die es nicht gibt.
+    `datastore_search_sql` trennt die beiden: 404 und 409.
+    """
+    rec = fixture_json("ckan_nicht_gefunden")
+    catalog = {
+        r["id"]: r["datastore_active"] for r in rec["katalog"]["body"]["result"]["resources"]
+    }
+    download = rec["ressource_nicht_im_datastore"]["parameter"]["resource_id"]
+    unknown = rec["ressource_unbekannt"]["parameter"]["resource_id"]
+    assert catalog[download] is False
+    assert unknown not in catalog
+
+    def message(key: str, resource_id: str) -> str:
+        assert rec[key]["status"] == 404
+        return rec[key]["body"]["error"]["message"].replace(resource_id, "<id>")
+
+    assert message("ressource_nicht_im_datastore", download) == message(
+        "ressource_unbekannt", unknown
+    )
+    assert rec["sql_unbekannt"]["status"] == 404
+    assert rec["sql_nicht_im_datastore"]["status"] == 409
+    assert "UndefinedTable" in rec["sql_nicht_im_datastore"]["body"]["error"]["query"][0]
+
+
+@respx.mock
+async def test_query_404_says_the_resource_may_exist():
+    """Die aufgezeichnete Antwort für eine CSV-Datei, die im Katalog steht und
+    nur nicht im DataStore liegt. Bis hierher las das Modell «Ressource nicht
+    gefunden. Bitte ID/Name prüfen.» und prüfte eine ID, die stimmte."""
+    recorded = fixture_json("ckan_nicht_gefunden")["ressource_nicht_im_datastore"]
+    respx.get(_SEARCH).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_query(
+        DatastoreQueryInput(resource_id=recorded["parameter"]["resource_id"], limit=1)
+    )
+
+    assert result.startswith("Fehler bei DataStore-Abfrage: HTTP 404 von data.stadt-zuerich.ch: «")
+    assert "eine Ressource, die im Katalog steht, aber nicht im DataStore liegt" in result
+    assert "Daraus also nicht schliessen, dass es die Daten nicht gibt." in result
+    assert "zurich_get_dataset (Markierung «✔ DataStore»)" in result
+
+
+@respx.mock
+async def test_sql_404_names_an_unknown_id():
+    recorded = fixture_json("ckan_nicht_gefunden")["sql_unbekannt"]
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=recorded["parameter"]["sql"]))
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 404 von data.stadt-zuerich.ch: «")
+    assert "CKAN kennt eine der Ressourcen-IDs in der Abfrage nicht." in result
+
+
+@pytest.mark.live
+async def test_live_404_premise_still_holds():
+    """Drift-Alarm für die Prämisse der 404-Ratschläge, mit Positivkontrolle.
+
+    Die beiden Ressourcen kommen aus dem Katalog, nicht aus einer festen Liste:
+    eine im DataStore, eine CSV nur zum Herunterladen. Die erste muss Zeilen
+    liefern, sonst misst der Rest eine Störung.
+    """
+    package = await ckan_request("package_show", {"id": "sid_dav_verkehrszaehlung_miv_od2031"})
+    resources = package["resources"]
+    indexed = next(r["id"] for r in resources if r.get("datastore_active"))
+    download = next(
+        r["id"]
+        for r in resources
+        if not r.get("datastore_active") and str(r.get("format")).upper() == "CSV"
+    )
+
+    ok = await zurich_datastore_query(DatastoreQueryInput(resource_id=indexed, limit=1))
+    assert ok.startswith("## DataStore-Abfrage"), ok
+
+    missing = await zurich_datastore_query(DatastoreQueryInput(resource_id=download, limit=1))
+    assert missing.startswith(
+        f'Fehler bei DataStore-Abfrage: HTTP 404 von data.stadt-zuerich.ch: «Nicht gefunden: Resource "{download}"'
+    ), missing
+
+    by_sql = await zurich_datastore_sql(
+        DatastoreSqlInput(sql=f'SELECT * FROM "{download}" LIMIT 1')
+    )
+    assert by_sql.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert "UndefinedTable" in by_sql
 
 
 @pytest.mark.live
