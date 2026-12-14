@@ -238,6 +238,17 @@ def test_409_and_400_without_ckan_reason_stay_terse(exc, expected):
     assert handle_api_error(exc, "Test") == expected
 
 
+def test_409_advice_is_the_callers():
+    """Ein Tool, das die Begründung besser lesen kann, ersetzt den allgemeinen
+    Schlusssatz; die Begründung selbst bleibt."""
+    exc = _recorded_error("sql_nicht_im_datastore", "ckan_nicht_gefunden")
+
+    result = handle_api_error(exc, "Test", invalid="Rat des Tools.")
+
+    assert "(psycopg2.errors.UndefinedTable) relation" in result
+    assert result.endswith("ändert nichts. Rat des Tools.")
+
+
 # ─── formatters.handle_api_error: HTTP 404 ───────────────────────────────────
 
 
@@ -250,6 +261,9 @@ def test_409_and_400_without_ckan_reason_stay_terse(exc, expected):
         "ressource_datensatzname",
         "ressource_nicht_im_datastore",
         "sql_unbekannt",
+        "sql_join_mit_unbekannter",
+        "sql_im_datastore_grossgeschrieben",
+        "sql_cte",
     ],
 )
 def test_404_with_ckan_reason_quotes_it_and_claims_nothing_else(key):

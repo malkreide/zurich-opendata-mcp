@@ -213,7 +213,7 @@ def _forbidden_message(prefix: str, e: httpx.HTTPStatusError) -> str:
     )
 
 
-def _invalid_message(prefix: str, e: httpx.HTTPStatusError) -> str:
+def _invalid_message(prefix: str, e: httpx.HTTPStatusError, advice: str) -> str:
     """Meldung zu HTTP 409 — CKANs Code für eine ungültige Anfrage.
 
     CKAN meldet so jeden Validierungsfehler (gemessen 2026-12-14: SQL-Syntax,
@@ -222,14 +222,18 @@ def _invalid_message(prefix: str, e: httpx.HTTPStatusError) -> str:
     deterministisch wie beim 403. Ohne bleibt es bei der knappen Meldung von
     bisher: Ein 409 ohne CKANs Umschlag ist nicht gemessen, und über ihn
     lässt sich nichts sagen.
+
+    ``advice`` ersetzt den allgemeinen Schlusssatz, wenn das Tool die
+    Begründung besser lesen kann: «relation … does not exist» etwa heisst
+    bei ``datastore_search_sql`` nicht, dass ein Name falsch geschrieben ist.
     """
     reason = ckan_refusal_reason(e.response)
     if not reason:
         return f"{prefix}HTTP-Fehler 409"
     return (
         f"{prefix}HTTP 409 von {e.request.url.host}. Die Quelle weist die Anfrage als "
-        f"ungültig zurück: «{reason}». {_NOT_A_FAULT} Die Anfrage so ändern, dass sie "
-        "behebt, was die Begründung nennt."
+        f"ungültig zurück: «{reason}». {_NOT_A_FAULT} "
+        + (advice or "Die Anfrage so ändern, dass sie behebt, was die Begründung nennt.")
     )
 
 
@@ -257,13 +261,18 @@ def _not_found_message(prefix: str, e: httpx.HTTPStatusError, advice: str) -> st
     return f"{message} {advice}" if advice else message
 
 
-def handle_api_error(e: Exception, context: str = "", *, not_found: str = "") -> str:
+def handle_api_error(
+    e: Exception, context: str = "", *, not_found: str = "", invalid: str = ""
+) -> str:
     """Consistent error formatting. Also logs the failure so stdio
     deployments leave a trail when an upstream API hiccups.
 
     ``not_found`` is what the caller can check after a 404 that CKAN
     explained. Only tools whose IDs come from the caller pass it: for a
     configured ID, «check the ID» would send the model after the wrong thing.
+
+    ``invalid`` replaces the generic advice after a 409 that CKAN explained,
+    for a tool that knows what this particular reason means.
     """
     logger.warning(
         "API error in %s: %s: %s",
@@ -280,7 +289,7 @@ def handle_api_error(e: Exception, context: str = "", *, not_found: str = "") ->
         elif status == 403:
             return _forbidden_message(prefix, e)
         elif status == 409:
-            return _invalid_message(prefix, e)
+            return _invalid_message(prefix, e, invalid)
         elif status == 429:
             return f"{prefix}Zu viele Anfragen. Bitte warten."
         return f"{prefix}HTTP-Fehler {status}"

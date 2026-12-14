@@ -111,6 +111,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CKAN die Fälle unterscheidet. Ein Live-Test prüft dieselbe Prämisse an der
   Quelle.
 
+- **`zurich_datastore_sql`: «relation … does not exist» heisst nicht, dass
+  die ID falsch ist.** Fragt eine SQL-Abfrage eine Ressource ab, die im
+  Katalog steht, aber keine Tabelle im DataStore hat, antwortet CKAN mit 409
+  und PostgreSQLs `(psycopg2.errors.UndefinedTable) relation "<id>" does not
+  exist`. Die Meldung schloss bisher mit dem allgemeinen Rat, die Anfrage so zu
+  ändern, dass sie behebt, was die Begründung nennt. Das schickt das Modell auf
+  die Suche nach einem Tippfehler in einer ID, die stimmt.
+
+  Neu sagt die Meldung an dieser Stelle, dass die genannte Ressource im Katalog
+  steht und nicht im DataStore liegt. Per SQL abfragen lassen sich nur
+  Ressourcen, die `zurich_get_dataset` mit «✔ DataStore» markiert. Die übrigen
+  führt es unter «Ressourcen / Downloads» mit ihrer URL. Im JOIN nennt die
+  Meldung genau die Ressource ausserhalb. Andere 409 behalten den allgemeinen
+  Rat, ebenso eine Relation, die keine Ressourcen-ID ist.
+
+  Dass die Ressource im Katalog steht, ist gemessen (2026-12-14) und keine
+  Annahme. CKAN prüft jeden Tabellennamen als Ressource, bevor die Datenbank
+  ihn sieht, und zwar exakt. Eine unbekannte ID beantwortet es mit 404, auch
+  im JOIN neben einer bekannten. Dasselbe gilt für eine bekannte ID in
+  Grossbuchstaben und für den Namen eines CTE. Bis zur Datenbank kommt nur
+  eine Ressource ohne Tabelle, als CSV ebenso wie als parquet.
+
+  `handle_api_error` nimmt dafür neu `invalid=` an. Ein Tool, das eine
+  409-Begründung besser lesen kann, ersetzt damit den allgemeinen Schlusssatz.
+  `scripts/record_fixtures.py` zeichnet in `ckan_nicht_gefunden.json` sieben
+  weitere SQL-Fälle auf, mit zwei Positivkontrollen: einem JOIN zweier
+  Ressourcen im DataStore und einer Unterabfrage statt des CTE. Ein Test prüft
+  an der Aufzeichnung die Prämisse. Der bestehende Live-Test prüft zusätzlich
+  den Rat und die exakte Prüfung der IDs an der Quelle.
+
 ## [0.8.1] - 2026-12-13
 
 Patch, vor allem für die Stadtratsbeschlüsse. In 0.8.0 fallen
