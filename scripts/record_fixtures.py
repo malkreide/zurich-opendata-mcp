@@ -505,6 +505,44 @@ def record() -> int:
                 {"sql": f'SELECT s."_id" FROM (SELECT "_id" FROM "{indexed}" LIMIT 1) s'},
                 200,
             ),
+            # Entscheidend ist, ob der CTE als Tabelle GELESEN wird: Ein
+            # definierter, aber nicht gelesener geht durch. Gelesen scheitert
+            # er an jeder Stelle — verschachtelt, im JOIN neben einer
+            # Ressource, rekursiv. Die Regel des SQL-Gates in tools/datastore.py
+            # steht auf genau dieser Trennung.
+            (
+                "sql_cte_ungelesen",
+                "datastore_search_sql",
+                {"sql": f'WITH x AS (SELECT 1) SELECT "_id" FROM "{indexed}" LIMIT 1'},
+                200,
+            ),
+            (
+                "sql_cte_verschachtelt",
+                "datastore_search_sql",
+                {
+                    "sql": f'SELECT s."_id" FROM (WITH x AS (SELECT "_id" FROM "{indexed}" '
+                    "LIMIT 1) SELECT * FROM x) s"
+                },
+                404,
+            ),
+            (
+                "sql_cte_join",
+                "datastore_search_sql",
+                {
+                    "sql": f'WITH x AS (SELECT "_id" FROM "{indexed}" LIMIT 1) '
+                    f'SELECT a."_id" FROM "{indexed}" a JOIN x ON true LIMIT 1'
+                },
+                404,
+            ),
+            (
+                "sql_cte_rekursiv",
+                "datastore_search_sql",
+                {
+                    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n "
+                    "WHERE i < 3) SELECT * FROM n"
+                },
+                404,
+            ),
         ]
         not_found.update({key: capture(c, key, *case) for key, *case in cases})
         write(
@@ -519,8 +557,9 @@ def record() -> int:
             "(200); per SQL dazu eine Datei anderen Formats ausserhalb (409), ein JOIN mit "
             "ihr (409), mit einer unbekannten ID (404) und mit einer zweiten Ressource im "
             "DataStore (200), die ID im DataStore gross geschrieben (404), dieselbe Ressource "
-            "per CTE (404) und als Unterabfrage (200); vollstaendig, Status und "
-            "Antwortkoerper",
+            "per CTE (404) und als Unterabfrage (200), ein CTE, der nicht gelesen wird "
+            "(200), und einer, der verschachtelt, im JOIN und rekursiv gelesen wird (je "
+            "404); vollstaendig, Status und Antwortkoerper",
         )
 
     _write_provenance(recorded_at, entries)

@@ -358,7 +358,9 @@ def test_recorded_sql_reaches_the_database_only_for_catalogue_resources():
     statuses = set()
     named_formats = set()
     for key, case in rec.items():
-        if case["aktion"] != "datastore_search_sql" or key == "sql_cte":
+        # CTE-Namen prüft CKAN ebenso als Ressource; ihre Fälle prüft
+        # test_recorded_cte_read_as_a_table_is_refused.
+        if case["aktion"] != "datastore_search_sql" or key.startswith("sql_cte"):
             continue
         tables = _UUID.findall(case["parameter"]["sql"])
         unknown = [t for t in tables if t not in catalog]
