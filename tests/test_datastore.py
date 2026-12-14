@@ -230,6 +230,87 @@ async def test_sql_refused_by_ckan_reports_its_reason():
     assert "pg_catalog.like_escape" in result
 
 
+@respx.mock
+async def test_sql_with_misspelled_column_passes_on_ckans_hint():
+    """Die aufgezeichnete 409-Absage (ckan_ungueltige_anfragen.json, sql_spalte)
+    über das SQL-Tool. PostgreSQL unterscheidet bei Namen in Anführungszeichen
+    Gross und Klein; CKANs Hinweis nennt die richtige Schreibweise. Bis hierher
+    las das Modell nur «HTTP-Fehler 409»."""
+    recorded = fixture_json("ckan_ungueltige_anfragen")["sql_spalte"]
+    respx.get(_SQL).mock(return_value=httpx.Response(recorded["status"], json=recorded["body"]))
+
+    result = await zurich_datastore_sql(DatastoreSqlInput(sql=recorded["parameter"]["sql"]))
+
+    assert result.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert 'column "datum" does not exist' in result
+    assert f'HINT: Perhaps you meant to reference the column "{AIR_QUALITY_RESOURCE_ID}.Datum"' in (
+        result
+    )
+
+
+@respx.mock
+async def test_query_with_misspelled_filter_field_names_the_parameter():
+    """Die aufgezeichnete 409-Absage (ckan_ungueltige_anfragen.json, filter_feld)
+    über das Abfrage-Tool: Der Filter ist gültiges JSON und passiert die lokale
+    Prüfung; erst CKAN kennt die Felder."""
+    recorded = fixture_json("ckan_ungueltige_anfragen")["filter_feld"]
+    sent = recorded["parameter"]
+    route = respx.get(_SEARCH).mock(
+        return_value=httpx.Response(recorded["status"], json=recorded["body"])
+    )
+
+    result = await zurich_datastore_query(
+        DatastoreQueryInput(
+            resource_id=sent["resource_id"], filters=sent["filters"], limit=int(sent["limit"])
+        )
+    )
+
+    assert route.called
+    assert result.startswith("Fehler bei DataStore-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert '«filters: invalid value "Beschlussnr"»' in result
+
+
+@pytest.mark.live
+async def test_live_sql_misspelled_column_gets_ckans_hint():
+    """Drift-Alarm: CKAN begründet einen 409 weiterhin, samt PostgreSQLs Hinweis.
+
+    Positivkontrolle zuerst: Dieselbe Abfrage mit richtig geschriebenen Spalten
+    kommt durch. Erst dann misst die Absage die Schreibweise und nicht eine
+    Störung.
+    """
+    ok = await zurich_datastore_sql(
+        DatastoreSqlInput(sql=f'SELECT "Datum", "Wert" FROM {_AIR} LIMIT 1')
+    )
+    assert ok.startswith("## SQL-Ergebnis"), ok
+
+    refused = await zurich_datastore_sql(
+        DatastoreSqlInput(sql=f'SELECT "datum", "wert" FROM {_AIR} LIMIT 1')
+    )
+    assert refused.startswith("Fehler bei SQL-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert 'column "datum" does not exist' in refused
+    assert f'"{AIR_QUALITY_RESOURCE_ID}.Datum"' in refused
+
+
+@pytest.mark.live
+async def test_live_query_misspelled_filter_field_is_named():
+    """Drift-Alarm: CKAN nennt ein unbekanntes Filterfeld weiterhin beim Namen.
+    Positivkontrolle: derselbe Beschluss mit dem richtigen Feldnamen."""
+    ok = await zurich_datastore_query(
+        DatastoreQueryInput(
+            resource_id=STRB_RESOURCE_ID, filters='{"Beschlussnummer": "3803/2026"}', limit=1
+        )
+    )
+    assert ok.startswith("## DataStore-Abfrage"), ok
+
+    refused = await zurich_datastore_query(
+        DatastoreQueryInput(
+            resource_id=STRB_RESOURCE_ID, filters='{"Beschlussnr": "3803/2026"}', limit=1
+        )
+    )
+    assert refused.startswith("Fehler bei DataStore-Abfrage: HTTP 409 von data.stadt-zuerich.ch. ")
+    assert '«filters: invalid value "Beschlussnr"»' in refused
+
+
 @pytest.mark.live
 async def test_live_sql_refusal_names_the_refused_function():
     """Drift-Alarm: CKAN begründet einen 403 weiterhin in `error.message`.
