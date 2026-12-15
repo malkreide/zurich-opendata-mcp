@@ -14,9 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   TimeoutError: », nach dem Doppelpunkt stand nichts. Der Verbindungsaufbau zu
   `www.ogd.stadt-zuerich.ch` hing, bis das Zeitbudget von 25 s ablief, und
   `asyncio.timeout` wirft dann ein `TimeoutError` ohne Host und ohne Text. Das
-  gilt für jedes Tool: Weil das Budget (25 s) unter dem Timeout je Operation
-  (30 s) liegt, endet so jede hängende Anfrage. Die Timeouts von httpx kommen
-  gar nicht erst zum Zug. Neu wirft `fetch_with_retry` dafür einen
+  galt für jedes Tool: Weil das Budget (25 s) unter dem Timeout je Operation
+  (30 s) lag, endete so jede hängende Anfrage. Die Timeouts von httpx kamen
+  gar nicht erst zum Zug (zum Verbindungsaufbau siehe «Changed»). Neu wirft `fetch_with_retry` dafür einen
   `UpstreamTimeoutError` (weiterhin ein `TimeoutError`) mit Host, Budget und
   Zahl der Versuche. Die Meldung lautet etwa «Keine Antwort von
   www.ogd.stadt-zuerich.ch innerhalb von 25 s (1 Versuch).» Bei
@@ -34,6 +34,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sie bewusst nicht: Der Client sieht nur den nächsten Hop. Ein GitHub-Runner
   hing im TCP-Verbindungsaufbau, hinter einem Proxy stand die Verbindung nach
   0,03 s, und die Antwort blieb aus.
+
+### Changed
+
+- **Eine Verbindung, die nie zustande kommt, wird jetzt ein zweites Mal
+  versucht.** Der Verbindungsaufbau hat ein eigenes Timeout von 10 s
+  (`CONNECT_TIMEOUT`). Bisher galten auch dafür die 30 s je Operation, also
+  mehr als das Budget von 25 s für den ganzen Aufruf: Ein hängender
+  Verbindungsaufbau verbrauchte das Budget in einem einzigen Versuch, so wie
+  am 14.12.2026 gegen das Geoportal. Mit 10 s passen zwei volle Versuche samt
+  Wartezeit hinein. Gemessen an einem lokalen Port, an dem der Aufbau hängt,
+  mit den Produktionswerten: dreimal zwei Versuche, Ende nach 21,1 bis 22,6 s.
+  Lesen, Schreiben und Pool behalten 30 s; dort beendet weiterhin das Budget
+  den Aufruf.
+
+  Damit endet dieselbe hängende Verbindung mal in einem `ConnectTimeout` von
+  httpx und mal im Budget. Eine Simulation mit dem echten Backoff ergibt 75 zu
+  25. Damit der Aufrufer keinen Münzwurf sieht, kommt jedes Timeout jetzt als
+  `UpstreamTimeoutError` heraus, mit Host, Budget und Zahl der Versuche; der
+  Fehler von httpx steht in `__cause__`. Die Meldung bleibt dieselbe, etwa
+  «Keine Antwort von … innerhalb von 25 s (2 Versuche)». Andere Fehler laufen
+  weiterhin unverpackt durch. Das Protokoll nennt jetzt, nach wie vielen
+  Versuchen aufgegeben wurde, und den letzten Fehlertyp.
 
 ## [0.8.2] - 2026-12-14
 

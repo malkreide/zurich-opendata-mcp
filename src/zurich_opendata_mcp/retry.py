@@ -74,17 +74,27 @@ class UpstreamUnavailableError(RuntimeError):
 
 
 class UpstreamTimeoutError(TimeoutError):
-    """The budget ran out while an attempt was still waiting on the upstream.
+    """No answer within the budget — how the call ends whenever it timed out.
 
-    What ``asyncio.timeout`` raises at that moment is a bare ``TimeoutError``:
+    Two ways lead here: the budget cut an attempt short, or the last attempt
+    ended in an httpx timeout and no further one fitted into the budget. Since
+    connection setup has its own ceiling below the budget (``CONNECT_TIMEOUT``
+    in ``config.py``), the same hanging upstream takes either way depending on
+    the jitter: simulated with ``compute_delay`` over 100,000 runs, 75% end in
+    ``ConnectTimeout`` after two attempts and 25% in the budget after three. A
+    caller should not see a coin flip, so both come out as this one type, with
+    the last real error as ``__cause__``.
+
+    What ``asyncio.timeout`` raises at the budget is a bare ``TimeoutError``:
     no host, no text, ``str()`` empty. Re-raised as it was, it reached the
     model on 2026-12-14 as «Fehler bei Geodaten-Abfrage: TimeoutError: » —
     nothing after the colon. This type carries what the bare one lacked: the
     host, the budget and how many attempts went out. It is still a
-    ``TimeoutError``, and the original stays reachable as ``__cause__``.
+    ``TimeoutError``.
 
-    Which step hung is not recorded, on purpose. The client sees the next hop,
-    not the source: from a GitHub runner on 2026-12-14 the request hung in
+    Which step hung stays out of the message built from it, on purpose: the
+    ``__cause__`` records what the client saw, and the client sees the next
+    hop, not the source. From a GitHub runner on 2026-12-14 the request hung in
     ``connect_tcp``; from a proxied environment on 2026-12-15 the connection
     stood after 0.03s and the attempt then waited for response headers that
     never came. The same hosts a day apart, and two different «steps».
@@ -169,15 +179,16 @@ async def fetch_with_retry(
     errors a real outage produces (``ConnectTimeout``, ``ReadTimeout``,
     ``ConnectError``) it would interpolate an empty ``str()``.
 
-    The one exception is the budget cutting an attempt short: that raises
-    ``UpstreamTimeoutError``. What it replaces is the bare ``TimeoutError``
-    of ``asyncio.timeout``, which carries nothing a caller could read, so
-    nothing is taken away. With the per-operation timeout (30s) above the
-    budget (25s), this — not an httpx timeout — is how a hanging upstream
-    ends.
+    Timeouts are the exception: they come out as ``UpstreamTimeoutError``,
+    whether the budget cut an attempt short or httpx timed out on the last
+    one. Neither carries anything a caller could read (no ``.response``, an
+    empty ``str()``), and which of the two a hanging upstream ends in is down
+    to the jitter — see ``UpstreamTimeoutError``. The httpx error stays
+    reachable as ``__cause__``.
     """
     deadline = time.monotonic() + total_budget
     host = urlsplit(url).hostname
+    attempts = 0
     last_error: Exception | None = None
 
     for attempt in range(MAX_ATTEMPTS):
@@ -198,6 +209,7 @@ async def fetch_with_retry(
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
+        attempts += 1
         try:
             # httpx bounds each operation and its read timeout restarts with
             # every chunk, so a slowly trickling response outlives the budget
@@ -208,8 +220,7 @@ async def fetch_with_retry(
                 response.raise_for_status()
                 return response
         except TimeoutError as exc:  # the budget is gone, not just this try
-            last_error = UpstreamTimeoutError(host, total_budget, attempt + 1)
-            last_error.__cause__ = exc
+            last_error = exc
             break
         except httpx.HTTPStatusError as exc:
             last_error = exc
@@ -221,19 +232,25 @@ async def fetch_with_retry(
 
     if last_error is None:
         # Budget gone before a single request went out. Nothing to re-raise,
-        # so this constructs its own error — as the budget cut above does,
-        # because the bare `TimeoutError` it replaces carried nothing.
+        # so this constructs its own error — as a timeout does below, because
+        # what it would re-raise carries nothing a caller could read.
         raise UpstreamUnavailableError(
             f"no attempt made: the {total_budget:g}s budget was already spent (host={host})"
         )
 
-    # Logged, not wrapped. `str(last_error)` is empty for exactly the errors an
-    # outage produces — ConnectTimeout, ReadTimeout, ConnectError — so the type
-    # is what carries the diagnosis.
+    # Logged before a timeout gets its name, so the log keeps which one it was.
+    # `str(last_error)` is empty for exactly the errors an outage produces —
+    # ConnectTimeout, ReadTimeout, ConnectError — so the type carries the
+    # diagnosis.
     logger.warning(
-        "Upstream unreachable: %s: %s (host=%s)",
+        "Upstream unreachable after %d attempt(s): %s: %s (host=%s)",
+        attempts,
         type(last_error).__name__,
         str(last_error) or "no further detail",
         host,
     )
+    if isinstance(last_error, (TimeoutError, httpx.TimeoutException)):
+        timed_out = UpstreamTimeoutError(host, total_budget, attempts)
+        timed_out.__cause__ = last_error
+        raise timed_out
     raise last_error

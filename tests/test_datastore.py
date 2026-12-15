@@ -465,7 +465,7 @@ async def test_sql_timeout_has_no_response_to_read():
 
     assert result == (
         "Fehler bei SQL-Abfrage: Keine Antwort von data.stadt-zuerich.ch "
-        f"(ReadTimeout: zu langsam). {_NO_ANSWER}"
+        f"innerhalb von 25 s (4 Versuche). {_NO_ANSWER}"
     )
 
 

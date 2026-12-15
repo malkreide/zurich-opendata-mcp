@@ -15,6 +15,16 @@ SPARQL_URL = "https://ld.stadt-zuerich.ch/query"
 
 REQUEST_TIMEOUT = 30.0
 
+# Connection setup gets its own, shorter ceiling. With REQUEST_TIMEOUT alone,
+# connect sat at 30s, above the 25s budget in `retry.py`: a connection that
+# never completes used up the whole budget in one attempt and was never retried
+# (GitHub runner, 2026-12-14: one attempt, 25.0s, hung in `connect_tcp`). At
+# 10s two full connect attempts fit, the jittered wait between them included.
+# httpcore applies it to the TCP connect and the TLS handshake separately.
+# How long a connect normally takes from an unproxied network is not measured;
+# a handshake that needs more than 10s is not one a 25s budget could carry.
+CONNECT_TIMEOUT = 10.0
+
 try:
     PACKAGE_VERSION = version("zurich-opendata-mcp")
 except PackageNotFoundError:  # pragma: no cover - only when running from a non-installed tree

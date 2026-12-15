@@ -10,6 +10,8 @@ against — it was in production until this branch.
 from __future__ import annotations
 
 import asyncio
+import socket
+import sys
 import time
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
@@ -18,7 +20,7 @@ import httpx
 import pytest
 import respx
 
-from zurich_opendata_mcp import http_client, retry
+from zurich_opendata_mcp import config, http_client, retry
 
 URL = "https://example.test/x"
 
@@ -179,9 +181,23 @@ async def test_a_network_error_is_retried_not_surfaced_on_the_first_try():
 
 @respx.mock
 async def test_the_original_exception_travels_out_unwrapped():
-    respx.get(URL).mock(side_effect=httpx.ConnectTimeout("boom"))
-    with pytest.raises(httpx.ConnectTimeout):
+    # Timeouts are the one exception and have their own test below: what a
+    # hanging upstream ends in is down to the jitter, so they come out named.
+    respx.get(URL).mock(side_effect=httpx.ConnectError("refused"))
+    with pytest.raises(httpx.ConnectError):
         await http_client.http_get(URL)
+
+
+@respx.mock
+async def test_an_httpx_timeout_on_the_last_attempt_comes_out_named():
+    """With connect below the budget, one hanging upstream ends either in an
+    httpx `ConnectTimeout` or in the budget — 75 to 25 in a simulation over
+    the real `compute_delay`. Both must read the same to the caller."""
+    route = respx.get(URL).mock(side_effect=httpx.ConnectTimeout(""))
+    with pytest.raises(retry.UpstreamTimeoutError) as cut:
+        await http_client.http_get(URL)
+    assert cut.value.attempts == retry.MAX_ATTEMPTS == route.call_count
+    assert type(cut.value.__cause__) is httpx.ConnectTimeout, "the httpx error must stay reachable"
 
 
 @respx.mock
@@ -202,7 +218,8 @@ async def test_a_slow_response_is_cut_by_the_wall_clock_deadline():
     A clock that only advances when something sleeps cannot disprove a claim
     about *real* time: the code that ignores the wall clock never sleeps, so
     no time passes and the broken version stays green. This test therefore
-    sleeps for real — deliberately, and it is the only one here that does.
+    sleeps for real — deliberately. The hanging socket below is the only other
+    test here that waits on the wall clock.
 
     The margins are wide on purpose — see `_BUDGET` above for the measurement
     that set them. The first call through a fresh shared client happens before
@@ -250,6 +267,82 @@ async def test_the_budget_cut_counts_the_attempts_that_went_out(monkeypatch):
         await retry.fetch_with_retry(http_client.get_client(), URL)
     assert cut.value.attempts == 2
     assert route.call_count == 2
+
+
+# ─── A connection that never completes ───────────────────────────────────────
+
+
+async def test_the_shared_client_gives_connect_its_own_ceiling():
+    """At 30s, connect sat above the 25s budget, and a connection that never
+    completed used the whole budget in one attempt (GitHub runner,
+    2026-12-14). The other operations keep REQUEST_TIMEOUT."""
+    timeout = http_client.get_client().timeout
+    assert timeout.connect == config.CONNECT_TIMEOUT == 10.0
+    assert timeout.read == timeout.write == timeout.pool == config.REQUEST_TIMEOUT
+
+
+def test_two_connect_attempts_fit_into_the_budget():
+    """The point of the shorter ceiling, as arithmetic: the first attempt, the
+    longest wait after it, and a second full attempt all inside the budget.
+    Raising CONNECT_TIMEOUT or the backoff past this silently takes the second
+    attempt away again — nothing else would turn red."""
+    longest_first_wait = retry.BASE_DELAY_SECONDS * (1 + retry.JITTER_SPREAD)
+    assert 2 * config.CONNECT_TIMEOUT + longest_first_wait < retry.TOTAL_BUDGET_SECONDS
+
+
+@pytest.fixture
+def hanging_port():
+    """A local port at which the TCP handshake never completes.
+
+    A listening socket with a backlog of 0 whose accept queue is already full:
+    Linux drops further SYNs instead of refusing them, so a connect hangs as it
+    did against the Geoportal from a GitHub runner. Measured on 2026-12-15:
+    httpx raised `ConnectTimeout('')` after 1.02s at connect=1 and 2.02s at
+    connect=2.
+    """
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(0)
+    port = server.getsockname()[1]
+    fillers = []
+    for _ in range(8):
+        filler = socket.socket()
+        filler.setblocking(False)
+        try:
+            filler.connect(("127.0.0.1", port))
+        except BlockingIOError:
+            pass
+        fillers.append(filler)
+    yield port
+    for sock in [*fillers, server]:
+        sock.close()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="relies on Linux dropping SYNs at a full queue")
+async def test_a_hanging_connect_is_cut_and_retried_on_a_real_socket(hanging_port, monkeypatch):
+    """The respx test above raises `ConnectTimeout` because it is told to.
+    This one shows that a real hanging connect, under a client built like the
+    shared one, does raise it — and after the ceiling, not straight away — so
+    every attempt is cut and the next one goes out.
+
+    Scaled down: connect 0.2s instead of 10s, no waits between attempts.
+    """
+    monkeypatch.setattr(retry, "compute_delay", lambda *_a, **_k: 0.0)
+    connect = 0.2
+    timeout = httpx.Timeout(config.REQUEST_TIMEOUT, connect=connect)
+    async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+        started = time.monotonic()
+        with pytest.raises(retry.UpstreamTimeoutError) as cut:
+            await retry.fetch_with_retry(
+                client, f"http://127.0.0.1:{hanging_port}/", total_budget=5.0
+            )
+        elapsed = time.monotonic() - started
+
+    assert type(cut.value.__cause__) is httpx.ConnectTimeout
+    assert cut.value.attempts == retry.MAX_ATTEMPTS
+    # Each attempt waited out the ceiling: four of them cannot end sooner.
+    assert elapsed >= 0.75 * retry.MAX_ATTEMPTS * connect, f"not cut by connect: {elapsed:.2f}s"
+    assert elapsed < 2.5, f"cut by the budget, not by connect: {elapsed:.2f}s"
 
 
 @respx.mock
