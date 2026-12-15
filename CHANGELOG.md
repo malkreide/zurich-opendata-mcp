@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-15
+
+Patch für Quellen, die nicht antworten. Bisher bekam das Modell dann
+«TimeoutError: », ohne Host und ohne Text. Zudem verbrauchte ein hängender
+Verbindungsaufbau das ganze Budget von 25 s in einem einzigen Versuch. Jetzt
+nennt die Meldung Host, Budget und Zahl der Versuche und rät nicht mehr blind
+zur Wiederholung. Der Verbindungsaufbau bricht nach 10 s ab, sodass ein zweiter
+Versuch ins Budget passt. Keine Signatur eines Tools ändert sich.
+
+Gemessen auf dem Release-Stand: 494 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen. Das Wheel installiert sich in ein leeres venv und schliesst einen
+MCP-Handshake ab (26 Tools). Gegen die Quelle grün sind die Live-Tests zu
+Katalog, DataStore, STRB, Echtzeitdaten, Tourismus und SPARQL sowie beide
+UGZ-Driftalarme. Das Wasserwetter war erst im zweiten Anlauf grün: Der erste
+fiel in ein Neueinspielen der Quelle. Rot sind die drei Live-Tests zu Geoportal
+und Gemeinderat: Beide Hosts antworten seit dem 14.12.2026 weder einem
+GitHub-Runner noch einer Cloud-Umgebung, im Browser aber schon (Issue #151).
+
 ### Fixed
 
 - **Eine Quelle, die nicht antwortet, hinterlässt keine leere Meldung mehr.**
