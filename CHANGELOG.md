@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-14
+
+Patch für die Fehlermeldungen und das SQL-Gate. Bisher machte
+`handle_api_error` aus HTTP 403, 404 und 409 Sätze, die eine falsche Ursache
+nahelegten: «Zugriff verweigert», «Bitte ID/Name prüfen» und «HTTP-Fehler
+409». Jetzt nennen die Meldungen CKANs eigene Begründung. Einen Rat geben sie
+nur noch, wo er gemessen ist. `zurich_datastore_sql` weist zwei Abfragen vor
+der Anfrage ab: einen CTE, der als Tabelle gelesen wird, und eine
+Ressourcen-ID mit Grossbuchstaben. Auf beide antwortete CKAN am 2026-12-14 mit
+404. Die Meldung des Gates sagt jetzt, wie es richtig geht.
+`zurich_get_dataset` und `zurich_datastore_query` schreiben IDs klein und
+finden damit Ressourcen, für die sie bisher 404 meldeten. Keine Signatur eines
+Tools ändert sich.
+
+Gemessen auf dem Release-Stand: 479 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen. Gegen die Quelle grün sind die Live-Tests zu Katalog, DataStore und
+STRB sowie beide UGZ-Driftalarme.
+
 ### Fixed
 
 - **HTTP 403 nennt jetzt, wer abgelehnt hat und warum.** `handle_api_error`
