@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from .config import CKAN_API_URL, REQUEST_TIMEOUT, USER_AGENT
+from .config import CKAN_API_URL, CONNECT_TIMEOUT, REQUEST_TIMEOUT, USER_AGENT
 from .retry import fetch_with_retry
 
 # Exactly one level may retry, and it is `retry.fetch_with_retry`. httpx
@@ -46,7 +46,7 @@ def get_client() -> httpx.AsyncClient:
     loop = asyncio.get_running_loop()
     if _client is None or _client.is_closed or _client_loop is not loop:
         _client = httpx.AsyncClient(
-            timeout=REQUEST_TIMEOUT,
+            timeout=httpx.Timeout(REQUEST_TIMEOUT, connect=CONNECT_TIMEOUT),
             headers={"User-Agent": USER_AGENT},
             follow_redirects=True,
             transport=httpx.AsyncHTTPTransport(retries=CONNECT_RETRIES),
@@ -69,8 +69,9 @@ async def http_get(url: str, params: dict[str, Any] | None = None) -> httpx.Resp
 
     Raises ``httpx.HTTPStatusError`` for any non-2xx final response, and
     ``httpx.RequestError`` when the upstream could not be reached at all —
-    both unwrapped, so callers can branch on the type. When the time budget
-    cuts an attempt short, ``retry.UpstreamTimeoutError`` (a ``TimeoutError``).
+    both unwrapped, so callers can branch on the type. A timeout — the budget
+    cutting an attempt short, or an httpx timeout on the last attempt — comes
+    out as ``retry.UpstreamTimeoutError`` (a ``TimeoutError``).
 
     Note on ``params``: passed through as-is — httpx treats an *empty* dict
     as "replace the query string", which would strip a query already baked
