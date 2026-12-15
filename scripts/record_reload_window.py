@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Zeichnet auf, was die Wasserwetter-Tabellen waehrend ihres Neuimports liefern.
 
-    python scripts/record_reload_window.py
+    python scripts/record_reload_window.py [MINUTEN]
 
 WARUM EIN EIGENES SKRIPT. Die Stadt laedt die Messreihen der beiden
-Wetterstationen der Wasserschutzpolizei stuendlich neu. Waehrend des Imports
+Wetterstationen der Wasserschutzpolizei in Schueben neu. Waehrend des Imports
 antwortet `datastore_search` mit HTTP 200, `success: true` und einer leeren
 Tabelle. Gemessen am 15.12.2026: 14 bis 16 s bei Tiefenbrunnen, mindestens 12 s
 bei Mythenquai, in 411 Proben im Sekundentakt kein halb geladener Zustand —
@@ -12,8 +12,11 @@ die Tabelle springt von alt ueber leer auf neu. `zurich_water_weather` meldete
 daraus «Keine Daten fuer Station … gefunden.»
 
 Diese Antwort laesst sich nur im Fenster aufzeichnen. Das Skript wartet
-deshalb auf den naechsten Upload (bis zu gut einer Stunde) und gehoert nicht
-in `record_fixtures.py`, das alles in einem Zug holt. Es fragt genau so wie
+deshalb auf den naechsten Upload und gehoert nicht in `record_fixtures.py`,
+das alles in einem Zug holt. Einen festen Takt hat die Quelle nicht: Am
+15.12.2026 kamen Uploads um 09:03, 10:07 und 11:03 UTC, danach bis 12:29 UTC
+keiner. Wie lange das Skript wartet, ist deshalb ein Argument in Minuten
+(Vorgabe 110); laeuft die Zeit ab, schreibt es nichts. Es fragt genau so wie
 das Tool: `sort=timestamp_utc desc`, `limit=6`.
 
 Festgehalten werden je Station drei Antworten: die letzte volle vor dem
@@ -47,7 +50,7 @@ STATIONS = {"tiefenbrunnen": WATER_TIEFENBRUNNEN_ID, "mythenquai": WATER_MYTHENQ
 PARAMS = {"sort": "timestamp_utc desc", "limit": "6"}
 WAIT_POLL = 5.0  # resource_show, bis last_modified wechselt
 PROBE_POLL = 1.0  # datastore_search, sobald der Upload da ist
-MAX_WAIT = 75 * 60  # laenger als ein Importzyklus
+DEFAULT_WAIT_MIN = 110.0  # ein Takt ist nicht belegt, siehe oben
 MAX_PROBE = 8 * 60  # gemessen: Fenster 1,5 bis 2 min nach dem Upload
 
 
@@ -55,7 +58,7 @@ def stamp() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
-def record() -> int:
+def record(max_wait: float) -> int:
     state = {
         name: {"phase": "warten", "lm": None, "proben": 0, "leer_proben": 0} for name in STATIONS
     }
@@ -73,7 +76,7 @@ def record() -> int:
                         s["lm"] = lm
                     elif lm != s["lm"]:
                         s.update(phase="proben", upload=lm, seit=time.monotonic())
-                        print(f"{stamp()}  {name}: Upload {lm}, Proben beginnen")
+                        print(f"{stamp()}  {name}: Upload {lm}, Proben beginnen", flush=True)
                 elif s["phase"] == "proben":
                     if time.monotonic() - s["seit"] > MAX_PROBE:
                         raise SystemExit(
@@ -101,14 +104,15 @@ def record() -> int:
                         s["phase"] = "fertig"
                         print(
                             f"{stamp()}  {name}: Fenster {cap['leer']['zeit']} – "
-                            f"{cap['letzte_leere']}, {s['leer_proben']} leere Proben"
+                            f"{cap['letzte_leere']}, {s['leer_proben']} leere Proben",
+                            flush=True,
                         )
                     else:
                         cap["vorher"] = entry
-            if time.monotonic() - started > MAX_WAIT and any(
+            if time.monotonic() - started > max_wait and any(
                 s["phase"] == "warten" for s in state.values()
             ):
-                raise SystemExit(f"Kein Upload innerhalb von {MAX_WAIT} s. Nichts geschrieben.")
+                raise SystemExit(f"Kein Upload innerhalb von {max_wait:.0f} s. Nichts geschrieben.")
             tick += 1
             time.sleep(PROBE_POLL)
 
@@ -139,8 +143,8 @@ def record() -> int:
         "",
         "**Erzeugt von `scripts/record_reload_window.py`. Nicht von Hand pflegen.**",
         "",
-        "Getrennt von `PROVENANCE.md`, weil diese Aufnahme auf den stuendlichen",
-        "Import der Quelle wartet und `scripts/record_fixtures.py` alles in einem",
+        "Getrennt von `PROVENANCE.md`, weil diese Aufnahme auf einen Import",
+        "der Quelle wartet und `scripts/record_fixtures.py` alles in einem",
         "Zug holt.",
         "",
         f"## `{NAME}`",
@@ -173,7 +177,8 @@ def record() -> int:
 
 if __name__ == "__main__":
     try:
-        raise SystemExit(record())
+        minutes = float(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_WAIT_MIN
+        raise SystemExit(record(minutes * 60))
     except httpx.HTTPError as exc:
         print(f"FEHLER: Quelle nicht erreichbar: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

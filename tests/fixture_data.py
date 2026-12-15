@@ -2,8 +2,8 @@
 
 Herkunft, Datum, Auswahlregel und SHA-256 stehen je Datei in
 ``tests/fixtures/PROVENANCE.md``, geschrieben von ``scripts/record_fixtures.py``.
-Ausnahme ist ``ckan_wasser_neuimport.json``: Sie laesst sich nur waehrend des
-stuendlichen Imports der Quelle aufzeichnen, stammt deshalb von
+Ausnahme ist ``ckan_wasser_neuimport.json``: Sie laesst sich nur waehrend
+eines Imports der Quelle aufzeichnen, stammt deshalb von
 ``scripts/record_reload_window.py`` und steht in
 ``tests/fixtures/PROVENANCE_neuimport.md``.
 

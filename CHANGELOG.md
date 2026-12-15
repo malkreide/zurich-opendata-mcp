@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`zurich_water_weather` meldet während des Neuimports der Quelle nicht mehr
-  «Keine Daten».** Die Stadt lädt beide Messreihen stündlich neu. Solange der
-  Import läuft, antwortet `datastore_search` mit HTTP 200, `success: true` und
+  «Keine Daten».** Die Stadt lädt beide Messreihen in Schüben neu, am
+  15.12.2026 um 09:03, 10:07 und 11:03 UTC, danach bis 12:29 UTC keiner mehr.
+  Solange ein Import läuft, antwortet `datastore_search` mit HTTP 200, `success: true` und
   einer leeren Tabelle. Gemessen am 15.12.2026 im Sekundentakt: 14 bis 16 s
   bei Tiefenbrunnen, mindestens 12 s bei Mythenquai. In 411 Proben gab es
   keinen halb geladenen Zustand, die Tabelle springt von alt über leer auf
@@ -35,8 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keine Echtzeit mehr.** Tooltext, Ausgabe und beide READMEs versprachen
   «Echtzeit» und «alle 10 Min. aktualisiert». Gemessen am 15.12.2026: Die
   Werte liegen im 10-Minuten-Raster vor, die Stadt veröffentlicht sie aber
-  stündlich, und schon beim Veröffentlichen ist der neueste gut eine Stunde
-  alt. Die Seite des Stationsbetreibers zeigte zur selben Zeit den Wert von
+  in Schüben, und schon beim Veröffentlichen ist der neueste gut eine Stunde
+  alt. Um 12:19 UTC war er 2 h 19 Min. alt, weil der nächste Schub ausblieb. Die Seite des Stationsbetreibers zeigte zur selben Zeit den Wert von
   vor zwei Minuten, die Verzögerung entsteht also in der städtischen Kette.
   Die Ausgabe trägt jetzt eine Zeile wie «Stand: neuester Messwert vor
   64 Min. (… Ortszeit)», berechnet aus `timestamp_utc`, und `format=json` die

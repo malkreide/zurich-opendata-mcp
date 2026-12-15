@@ -349,11 +349,11 @@ async def test_air_quality_error_path():
     assert "Fehler bei Luftqualität" in result
 
 
-# ─── Water weather: the hourly reload window ────────────────────────────────
+# ─── Water weather: the reload window ───────────────────────────────────────
 #
 # Recorded 15.12.2026 by scripts/record_reload_window.py, see
 # tests/fixtures/PROVENANCE_neuimport.md: what the source returns before,
-# during and after its hourly reload, asked exactly as the tool asks.
+# during and after a reload, asked exactly as the tool asks.
 
 _RELOAD = fixture_json("ckan_wasser_neuimport")
 _STATION_IDS = {"tiefenbrunnen": WATER_TIEFENBRUNNEN_ID, "mythenquai": WATER_MYTHENQUAI_ID}

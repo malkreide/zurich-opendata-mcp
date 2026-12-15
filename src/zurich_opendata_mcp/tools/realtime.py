@@ -435,7 +435,7 @@ async def zurich_water_weather(params: WaterWeatherInput) -> str:
             "limit": params.limit,
         }
 
-        # During the hourly reload the table is briefly empty (see config).
+        # While the source reloads it, the table is briefly empty (see config).
         # An empty answer is asked again instead of being reported as "no data".
         records: list[dict] = []
         for attempt in range(WATER_RELOAD_RETRIES + 1):
