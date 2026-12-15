@@ -58,9 +58,10 @@ def stamp() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
-def record(max_wait: float) -> int:
+def record(max_wait: float, sofort: bool = False) -> int:
     state = {
-        name: {"phase": "warten", "lm": None, "proben": 0, "leer_proben": 0} for name in STATIONS
+        name: {"phase": "warten", "lm": None, "proben": 0, "leer_proben": 0, "abbrueche": []}
+        for name in STATIONS
     }
     captured: dict[str, dict] = {name: {} for name in STATIONS}
     started = time.monotonic()
@@ -72,7 +73,11 @@ def record(max_wait: float) -> int:
                 if s["phase"] == "warten" and tick % int(WAIT_POLL) == 0:
                     r = c.get(f"{CKAN}/resource_show", params={"id": rid})
                     lm = r.json()["result"]["last_modified"]
-                    if s["lm"] is None:
+                    if s["lm"] is None and sofort:
+                        # Der Upload ist schon da, das Fenster vermutlich noch nicht.
+                        s.update(lm=lm, phase="proben", upload=lm, seit=time.monotonic())
+                        print(f"{stamp()}  {name}: Upload {lm} (schon da), Proben", flush=True)
+                    elif s["lm"] is None:
                         s["lm"] = lm
                     elif lm != s["lm"]:
                         s.update(phase="proben", upload=lm, seit=time.monotonic())
@@ -84,7 +89,14 @@ def record(max_wait: float) -> int:
                             "— der Import verhaelt sich anders als gemessen. Nichts geschrieben."
                         )
                     params = {"resource_id": rid, **PARAMS}
-                    r = c.get(f"{CKAN}/datastore_search", params=params)
+                    try:
+                        r = c.get(f"{CKAN}/datastore_search", params=params)
+                    except httpx.TransportError as exc:
+                        # Am 15.12.2026 um 13:0x im Fenster gesehen: die Verbindung
+                        # bricht ohne Antwort ab. Festhalten, weiterfragen.
+                        s["abbrueche"].append(f"{stamp()} {type(exc).__name__}")
+                        print(f"{stamp()}  {name}: {type(exc).__name__}", flush=True)
+                        continue
                     body = r.json()
                     if r.status_code != 200 or not body.get("success"):
                         raise SystemExit(
@@ -177,8 +189,9 @@ def record(max_wait: float) -> int:
 
 if __name__ == "__main__":
     try:
-        minutes = float(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_WAIT_MIN
-        raise SystemExit(record(minutes * 60))
+        args = [a for a in sys.argv[1:] if a != "--sofort"]
+        minutes = float(args[0]) if args else DEFAULT_WAIT_MIN
+        raise SystemExit(record(minutes * 60, sofort="--sofort" in sys.argv[1:]))
     except httpx.HTTPError as exc:
         print(f"FEHLER: Quelle nicht erreichbar: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
