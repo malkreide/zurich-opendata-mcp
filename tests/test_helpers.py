@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 
 import httpx
@@ -10,7 +11,13 @@ import respx
 from fixture_data import fixture_json
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL
-from zurich_opendata_mcp.formatters import REASON_MAX_CHARS, ckan_refusal_reason, handle_api_error
+from zurich_opendata_mcp.formatters import (
+    _NO_ANSWER,
+    REASON_MAX_CHARS,
+    ckan_refusal_reason,
+    handle_api_error,
+)
+from zurich_opendata_mcp.retry import UpstreamTimeoutError
 
 # ─── formatters.render_dataset_summary optional branches ─────────────────────
 
@@ -51,11 +58,67 @@ def _http_error(status: int) -> httpx.HTTPStatusError:
     [
         (_http_error(403), "HTTP 403 von x.test"),
         (_http_error(429), "Zu viele Anfragen"),
-        (httpx.TimeoutException("slow"), "Zeitüberschreitung"),
+        (httpx.TimeoutException("slow"), "Keine Antwort von der Quelle (TimeoutException: slow)."),
     ],
 )
 def test_handle_api_error_branches(exc, needle):
     assert needle in handle_api_error(exc, "Test")
+
+
+# ─── formatters.handle_api_error: keine Antwort ──────────────────────────────
+
+_GR = "https://www.gemeinderat-zuerich.ch/api/geschaeft/searchdetails"
+
+
+def test_budget_cut_names_host_budget_and_attempts():
+    """Der Fall aus dem Live-Lauf vom 14.12.2026: Der Verbindungsaufbau hing,
+    bis das Budget von 25 s ablief. Bis hierher kam beim Modell «Fehler bei
+    Geodaten-Abfrage: TimeoutError: » an — nach dem Doppelpunkt nichts."""
+    exc = UpstreamTimeoutError("www.ogd.stadt-zuerich.ch", 25.0, 1)
+    assert handle_api_error(exc, "Geodaten-Abfrage") == (
+        "Fehler bei Geodaten-Abfrage: Keine Antwort von www.ogd.stadt-zuerich.ch "
+        f"innerhalb von 25 s (1 Versuch). {_NO_ANSWER}"
+    )
+
+
+def test_budget_cut_reads_as_german():
+    msg = handle_api_error(UpstreamTimeoutError(None, 0.5, 2), "Test")
+    assert "Keine Antwort von der Quelle innerhalb von 0,5 s (2 Versuche)." in msg
+
+
+def test_connect_error_without_text_names_host_and_type():
+    """Gemessen am 15.12.2026 aus einer Cloud-Umgebung: Ein einzelner Aufruf
+    an www.gemeinderat-zuerich.ch endete nach 13 s mit ``ConnectError('')``.
+    Daraus wurde bis hierher «…: ConnectError: »."""
+    exc = httpx.ConnectError("", request=httpx.Request("GET", _GR))
+    msg = handle_api_error(exc, "Geschäftssuche Gemeinderat")
+    assert msg == (
+        "Fehler bei Geschäftssuche Gemeinderat: Keine Antwort von "
+        f"www.gemeinderat-zuerich.ch (ConnectError). {_NO_ANSWER}"
+    )
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        UpstreamTimeoutError("x.test", 25.0, 1),
+        httpx.ConnectError(""),
+        httpx.ConnectTimeout(""),
+        httpx.ReadTimeout(""),
+        httpx.RemoteProtocolError(""),
+        TimeoutError(),
+        RuntimeError(),
+    ],
+    ids=lambda e: type(e).__name__,
+)
+def test_no_message_ends_in_an_empty_colon(exc):
+    """``str()`` ist leer für genau die Fehler, die ein Ausfall erzeugt. Keine
+    Meldung darf deshalb mit einem Doppelpunkt enden, hinter dem nichts kommt —
+    und keine rät, es einfach erneut zu versuchen: Der Server hat bereits
+    wiederholt, soweit das Budget reichte."""
+    msg = handle_api_error(exc, "Test")
+    assert not re.search(r":\s*(?:$|[).])", msg), msg
+    assert "erneut versuchen" not in msg, msg
 
 
 # ─── formatters.handle_api_error: HTTP 403 ───────────────────────────────────

@@ -16,6 +16,7 @@ import respx
 from fixture_data import fixture_json
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, CKAN_API_URL, STRB_RESOURCE_ID
+from zurich_opendata_mcp.formatters import _NO_ANSWER
 from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.tools.catalog import GetDatasetInput, zurich_get_dataset
 from zurich_opendata_mcp.tools.datastore import (
@@ -462,7 +463,10 @@ async def test_sql_timeout_has_no_response_to_read():
 
     result = await zurich_datastore_sql(DatastoreSqlInput(sql=f"SELECT * FROM {_AIR}"))
 
-    assert result == "Fehler bei SQL-Abfrage: Zeitüberschreitung. Bitte erneut versuchen."
+    assert result == (
+        "Fehler bei SQL-Abfrage: Keine Antwort von data.stadt-zuerich.ch "
+        f"(ReadTimeout: zu langsam). {_NO_ANSWER}"
+    )
 
 
 # ─── CTE: CKAN prüft auch ihren Namen als Ressource ──────────────────────────
