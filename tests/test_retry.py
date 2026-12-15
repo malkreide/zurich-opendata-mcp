@@ -220,9 +220,15 @@ async def test_a_slow_response_is_cut_by_the_wall_clock_deadline():
 
     route.mock(side_effect=_slow)
     started = time.monotonic()
-    with pytest.raises(TimeoutError):
+    with pytest.raises(retry.UpstreamTimeoutError) as cut:
         await retry.fetch_with_retry(http_client.get_client(), URL, total_budget=_BUDGET)
     elapsed = time.monotonic() - started
+
+    # What the cut carries. The bare `TimeoutError` of `asyncio.timeout` had
+    # none of it, and the model read «TimeoutError: » with nothing after it.
+    assert isinstance(cut.value, TimeoutError), "`except TimeoutError` must keep working"
+    assert (cut.value.host, cut.value.budget, cut.value.attempts) == ("example.test", _BUDGET, 1)
+    assert type(cut.value.__cause__) is TimeoutError, "the original must stay reachable"
 
     # Two-sided on purpose. The upper bound is the guarantee: a response that
     # would have taken _SLOW_RESPONSE was cut. The lower bound says the cut came
@@ -230,6 +236,20 @@ async def test_a_slow_response_is_cut_by_the_wall_clock_deadline():
     # deadline computed wrong sails through an upper bound alone.
     assert elapsed >= _BUDGET / 2, f"cut too early to be the budget: {elapsed:.3f}s"
     assert elapsed < _CUT_BY, f"the per-operation timeout is not a budget: {elapsed:.2f}s"
+
+
+@respx.mock
+async def test_the_budget_cut_counts_the_attempts_that_went_out(monkeypatch):
+    """«1 Versuch» or «2 Versuche» is what tells the model whether the server
+    already retried. The second attempt raises the `TimeoutError` that
+    `asyncio.timeout` raises when the budget expires — the test above shows it
+    does — so the count is checked without a second real wait."""
+    monkeypatch.setattr(retry, "compute_delay", lambda *_a, **_k: 0.0)
+    route = respx.get(URL).mock(side_effect=[httpx.Response(503), TimeoutError()])
+    with pytest.raises(retry.UpstreamTimeoutError) as cut:
+        await retry.fetch_with_retry(http_client.get_client(), URL)
+    assert cut.value.attempts == 2
+    assert route.call_count == 2
 
 
 @respx.mock

@@ -10,6 +10,7 @@ import httpx
 
 from .config import CKAN_BASE_URL
 from .models import DatasetSummary, ResourceInfo
+from .retry import UpstreamTimeoutError
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,16 @@ _NO_CREDENTIALS = "Zugangsdaten helfen nicht — dieser Server arbeitet ohne."
 _NOT_A_FAULT = (
     "Eine Absage an genau diese Anfrage, keine Störung: Dieselbe Anfrage erneut "
     "zu senden, ändert nichts."
+)
+
+# Ohne Antwort weiss niemand, warum keine kam. Der Satz sagt das, statt einen
+# Grund oder einen Rat zu erfinden, und hält das Modell davon ab, die Lücke mit
+# eigenen Werten zu füllen.
+_NO_ANSWER = (
+    "Das ist keine Auskunft über die Daten: Daraus nicht schliessen, dass es sie "
+    "nicht gibt, und keine Werte an ihrer Stelle angeben. Ob die Quelle gestört "
+    "ist oder von diesem Netz aus nicht erreichbar, lässt sich daraus nicht "
+    "ablesen, ebenso wenig, ob eine spätere Wiederholung hilft."
 )
 
 
@@ -261,6 +272,47 @@ def _not_found_message(prefix: str, e: httpx.HTTPStatusError, advice: str) -> st
     return f"{message} {advice}" if advice else message
 
 
+def _describe(e: BaseException) -> str:
+    """Typ und Text eines Fehlers — ohne Doppelpunkt, wenn der Text leer ist."""
+    text = str(e)
+    return f"{type(e).__name__}: {text}" if text else type(e).__name__
+
+
+def _request_host(e: httpx.RequestError) -> str | None:
+    """Host der Anfrage, falls httpx sie dem Fehler angehängt hat."""
+    try:
+        return e.request.url.host or None
+    except RuntimeError:  # `.request` wurde nie gesetzt
+        return None
+
+
+def _no_answer_message(prefix: str, e: UpstreamTimeoutError | httpx.TransportError) -> str:
+    """Meldung, wenn von der Quelle keine HTTP-Antwort kam.
+
+    Bis zum 15.12.2026 kam bei einem Ausfall «Fehler bei Geodaten-Abfrage:
+    TimeoutError: » an — nach dem Doppelpunkt nichts. ``str()`` ist leer für
+    genau die Fehler, die ein Ausfall erzeugt; die Meldung wird deshalb aus
+    Host, Typ und, beim Zeitbudget, aus Budget und Versuchen gebaut.
+
+    Für httpx-Timeouts stand vorher «Zeitüberschreitung. Bitte erneut
+    versuchen.» Der Rat ging an der Lage vorbei: Der Server hat bereits
+    wiederholt, soweit das Budget reichte, und ob die Quelle gestört ist oder
+    nur von hier aus nicht erreichbar, sagt der Fehler nicht. Am 14./15.12.2026
+    hing es am Netz: Dieselben Adressen antworteten im Browser, aber weder einem
+    GitHub-Runner noch einer Cloud-Umgebung.
+
+    Welcher Schritt hing, nennt die Meldung nicht — der Client sieht nur den
+    nächsten Hop (siehe ``UpstreamTimeoutError``).
+    """
+    if isinstance(e, UpstreamTimeoutError):
+        versuche = "1 Versuch" if e.attempts == 1 else f"{e.attempts} Versuche"
+        sekunden = f"{e.budget:g}".replace(".", ",")
+        quelle = e.host or "der Quelle"
+        return f"{prefix}Keine Antwort von {quelle} innerhalb von {sekunden} s ({versuche}). {_NO_ANSWER}"
+    quelle = _request_host(e) or "der Quelle"
+    return f"{prefix}Keine Antwort von {quelle} ({_describe(e)}). {_NO_ANSWER}"
+
+
 def handle_api_error(
     e: Exception, context: str = "", *, not_found: str = "", invalid: str = ""
 ) -> str:
@@ -293,6 +345,6 @@ def handle_api_error(
         elif status == 429:
             return f"{prefix}Zu viele Anfragen. Bitte warten."
         return f"{prefix}HTTP-Fehler {status}"
-    elif isinstance(e, httpx.TimeoutException):
-        return f"{prefix}Zeitüberschreitung. Bitte erneut versuchen."
-    return f"{prefix}{type(e).__name__}: {e}"
+    elif isinstance(e, (UpstreamTimeoutError, httpx.TransportError)):
+        return _no_answer_message(prefix, e)
+    return f"{prefix}{_describe(e)}"

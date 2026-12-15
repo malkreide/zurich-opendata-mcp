@@ -69,7 +69,8 @@ async def http_get(url: str, params: dict[str, Any] | None = None) -> httpx.Resp
 
     Raises ``httpx.HTTPStatusError`` for any non-2xx final response, and
     ``httpx.RequestError`` when the upstream could not be reached at all —
-    both unwrapped, so callers can branch on the type.
+    both unwrapped, so callers can branch on the type. When the time budget
+    cuts an attempt short, ``retry.UpstreamTimeoutError`` (a ``TimeoutError``).
 
     Note on ``params``: passed through as-is — httpx treats an *empty* dict
     as "replace the query string", which would strip a query already baked

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Eine Quelle, die nicht antwortet, hinterlässt keine leere Meldung mehr.**
+  Im Live-Lauf vom 14.12.2026 bekam das Modell «Fehler bei Geodaten-Abfrage:
+  TimeoutError: », nach dem Doppelpunkt stand nichts. Der Verbindungsaufbau zu
+  `www.ogd.stadt-zuerich.ch` hing, bis das Zeitbudget von 25 s ablief, und
+  `asyncio.timeout` wirft dann ein `TimeoutError` ohne Host und ohne Text. Das
+  gilt für jedes Tool: Weil das Budget (25 s) unter dem Timeout je Operation
+  (30 s) liegt, endet so jede hängende Anfrage. Die Timeouts von httpx kommen
+  gar nicht erst zum Zug. Neu wirft `fetch_with_retry` dafür einen
+  `UpstreamTimeoutError` (weiterhin ein `TimeoutError`) mit Host, Budget und
+  Zahl der Versuche. Die Meldung lautet etwa «Keine Antwort von
+  www.ogd.stadt-zuerich.ch innerhalb von 25 s (1 Versuch).» Bei
+  Transportfehlern von httpx (`ConnectError`, `ReadTimeout` und andere) nennt
+  sie Host und Fehlertyp. Ist der Text des Fehlers leer, endet die Meldung
+  nicht mehr auf einen Doppelpunkt.
+
+  «Zeitüberschreitung. Bitte erneut versuchen.» entfällt. Der Server hat
+  bereits wiederholt, soweit das Budget reichte, und ob die Quelle gestört ist
+  oder nur von diesem Netz aus nicht erreichbar, lässt sich aus dem Fehler
+  nicht ablesen. Am 14. und 15.12.2026 hing es am Netz, aus dem gefragt wurde:
+  Dieselben Adressen antworteten im Browser, aber weder einem GitHub-Runner
+  noch einer Cloud-Umgebung. Die Meldung sagt das jetzt so und hält das Modell
+  an, keine Werte an Stelle der Daten anzugeben. Welcher Schritt hing, nennt
+  sie bewusst nicht: Der Client sieht nur den nächsten Hop. Ein GitHub-Runner
+  hing im TCP-Verbindungsaufbau, hinter einem Proxy stand die Verbindung nach
+  0,03 s, und die Antwort blieb aus.
+
 ## [0.8.2] - 2026-12-14
 
 Patch für die Fehlermeldungen und das SQL-Gate. Bisher machte
