@@ -6,6 +6,8 @@ Run all tests:           PYTHONPATH=src pytest tests/ -m live
 Run only non-live (CI):  PYTHONPATH=src pytest tests/ -m "not live"
 """
 
+import re
+
 import httpx
 import pytest
 import respx
@@ -63,6 +65,25 @@ def test_server_module_exposes_mcp_instance():
     assert server_module.mcp.name
 
 
+# ─── Live-Antworten prüfen ──────────────────────────────────────────────────
+#
+# Ein Live-Test muss an der Fehlermeldung seines Tools scheitern. Bis zum
+# 15.12.2026 suchten sechs Tests hier nur ein Wort, das auch in dieser Meldung
+# steht: «Fehler bei Mitgliedersuche Gemeinderat: TimeoutError» enthält
+# «Gemeinderat», «Fehler bei Katalog-Statistiken» enthält «Katalog». Bei
+# gesperrtem Netz blieben sie grün, und `test_parliament_members` verdeckte so
+# einen echten Ausfall der Quelle. Deshalb prüfen sie jetzt den festen Kopf der
+# Antwort und eine Anzahl grösser null; beides steht in keiner Fehlermeldung.
+
+
+def _kopf_und_anzahl(text: str, kopf: str, anzahl: str) -> int:
+    """Den Kopf der Antwort prüfen und die Zahl hinter `anzahl` zurückgeben."""
+    assert text.startswith(kopf), text[:300]
+    treffer = re.search(anzahl, text)
+    assert treffer, text[:300]
+    return int(treffer.group(1))
+
+
 # ─── CKAN Tools ──────────────────────────────────────────────────────────────
 
 
@@ -109,7 +130,10 @@ async def test_list_tags():
 @pytest.mark.live
 async def test_parking_live():
     result = await zurich_parking_live()
-    assert "Parkhaus" in result or "Parkplatz" in result
+    assert result.startswith("## Parkplatzbelegung Zürich"), result[:300]
+    assert "| Parkhaus | Frei | Total |" in result
+    # Mindestens ein Parkhaus mit Zahlen: «| Accu | 161 | 194 | …».
+    assert re.search(r"^\| [^|]+ \| \d+ \| \d+ \|", result, re.MULTILINE), result[:300]
 
 
 @pytest.mark.live
@@ -175,9 +199,7 @@ async def test_parliament_search():
 @pytest.mark.live
 async def test_parliament_members():
     result = await zurich_parliament_members(ParliamentMembersInput(active_only=True))
-    assert (
-        "Mitglied" in result or "Partei" in result or "Mandat" in result or "Gemeinderat" in result
-    )
+    assert _kopf_und_anzahl(result, "## Gemeinderatsmitglieder", r"\*\*(\d+) Treffer\*\*") > 0
 
 
 # ─── Tourism & SPARQL ────────────────────────────────────────────────────────
@@ -186,7 +208,8 @@ async def test_parliament_members():
 @pytest.mark.live
 async def test_tourism():
     result = await zurich_tourism(TourismSearchInput(category="restaurants", language="de"))
-    assert "Zürich" in result or "Restaurant" in result or "Tourismus" in result
+    kopf = "## Zürich Tourismus: restaurants"
+    assert _kopf_und_anzahl(result, kopf, r"\*\*(\d+) Einträge\*\*") > 0
 
 
 @pytest.mark.live
@@ -203,20 +226,23 @@ async def test_analyze_datasets():
     result = await zurich_analyze_datasets(
         AnalyzeDatasetInput(query="Verkehr", max_datasets=3, include_structure=True)
     )
-    assert "Analyse" in result.content[0].text
+    text = result.content[0].text
+    assert _kopf_und_anzahl(text, "## Analyse: 'Verkehr'", r"\*\*(\d+) Datensätze gefunden") > 0
     assert result.structured_content["query"] == "Verkehr"
 
 
 @pytest.mark.live
 async def test_catalog_stats():
     result = await zurich_catalog_stats()
-    assert "Katalog" in result
+    kopf = "## Open Data Katalog – Stadt Zürich"
+    assert _kopf_und_anzahl(result, kopf, r"\*\*Gesamtzahl Datensätze\*\*: (\d+)") > 0
 
 
 @pytest.mark.live
 async def test_find_school_data():
     result = await zurich_find_school_data(FindSchoolDataInput())
-    assert "Schulamt" in result or "Schul" in result
+    kopf = "## Schulrelevante Datensätze"
+    assert _kopf_und_anzahl(result, kopf, r"\*\*(\d+) Treffer\*\*") > 0
 
 
 # ─── Schema / Validation Tests (no live API) ─────────────────────────────────
