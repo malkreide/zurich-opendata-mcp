@@ -137,6 +137,14 @@ AIR_QUALITY_RESOURCE_PREFIX = "ugz_ogd_air_h1_"
 AIR_QUALITY_RESOURCE_ID = "90410203-4b4f-4a65-9015-1fca2792e04d"  # ugz_ogd_air_h1_2026
 WATER_TIEFENBRUNNEN_ID = "f86b3581-6fbc-4337-ab1a-b6ead9d15daf"
 WATER_MYTHENQUAI_ID = "61e26c94-c521-473f-b7bf-bb0d73f21e9f"
+# The city reloads both water-weather tables every hour, and while it does,
+# `datastore_search` answers HTTP 200, success=true, with an EMPTY table.
+# Measured 15.12.2026 at one-second resolution: 14-16 s for Tiefenbrunnen, at
+# least 12 s for Mythenquai, and in 411 probes never a half-loaded state — the
+# table goes old -> empty -> new. So an empty answer is asked again, up to
+# WATER_RELOAD_RETRIES times at this interval: 30 s, about twice the window.
+WATER_RELOAD_RETRY_INTERVAL = 5.0
+WATER_RELOAD_RETRIES = 6
 PEDESTRIAN_RESOURCE_ID = "ec1fc740-8e54-4116-aab7-3394575b4666"  # hystreet
 VBZ_REISENDE_ID = "38b0c1e5-1f4e-444d-975c-61a462aa8ca6"
 VBZ_LINIE_ID = "463f92e0-5b20-44b3-b27f-59499e331e8d"

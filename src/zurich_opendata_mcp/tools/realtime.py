@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from datetime import UTC, datetime
 
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,6 +24,8 @@ from ..config import (
     VBZ_LINIE_ID,
     VBZ_REISENDE_ID,
     WATER_MYTHENQUAI_ID,
+    WATER_RELOAD_RETRIES,
+    WATER_RELOAD_RETRY_INTERVAL,
     WATER_TIEFENBRUNNEN_ID,
     AirParameter,
     MeteoParameter,
@@ -34,6 +38,14 @@ from ..formatters import handle_api_error, md_cell
 from ..formatters import json_out as _json_out
 from ..http_client import ckan_request, http_get_json
 from ..resolver import resolve_yearly_resource
+
+# Module aliases, so tests patch them here and not in the stdlib: setting
+# `asyncio.sleep` on the `asyncio` module would disarm it for the whole process.
+_sleep = asyncio.sleep
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
 
 
 def _strip_ids(records: list[dict]) -> list[dict]:
@@ -357,6 +369,37 @@ class WaterWeatherInput(BaseModel):
     format: OutputFormat = Field(default="markdown", description=_FORMAT_FIELD_DESC)
 
 
+def _water_empty_message(station_name: str) -> str:
+    waited = WATER_RELOAD_RETRIES * WATER_RELOAD_RETRY_INTERVAL
+    return (
+        f"Die Quelle lieferte für Station {station_name} eine leere Messreihe, "
+        f"auch nach {WATER_RELOAD_RETRIES} Nachfragen über {waited:g} s. "
+        "Das ist keine Auskunft über die Messwerte: Daraus nicht schliessen, "
+        "dass es keine gibt, und keine Werte an ihrer Stelle angeben."
+    )
+
+
+def _age_minutes(record: dict) -> int | None:
+    """Minutes since this measurement, or None without a readable UTC timestamp.
+
+    The DataStore returns `timestamp_utc` without an offset (the source CSV
+    carries `+00:00`, the import drops it), so a naive value is taken as UTC.
+    """
+    try:
+        ts = datetime.fromisoformat(str(record.get("timestamp_utc")))
+    except ValueError:
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    return max(0, int((_utcnow() - ts).total_seconds() // 60))
+
+
+def _format_age(minutes: int) -> str:
+    if minutes < 120:
+        return f"{minutes} Min."
+    return f"{minutes // 60} h {minutes % 60} Min."
+
+
 @mcp.tool(
     name="zurich_water_weather",
     annotations=ToolAnnotations(
@@ -368,45 +411,80 @@ class WaterWeatherInput(BaseModel):
     ),
 )
 async def zurich_water_weather(params: WaterWeatherInput) -> str:
-    """Liefert Echtzeit-Wetterdaten der Wasserschutzpolizei Zürich.
+    """Liefert die zuletzt veröffentlichten Messwerte der Wasserschutzpolizei Zürich.
 
     Stationen am Zürichsee: Tiefenbrunnen und Mythenquai.
-    10-Minuten-Intervall mit See- und Lufttemperatur, Wind, Wasserstand,
+    Messraster 10 Minuten mit See- und Lufttemperatur, Wind, Wasserstand,
     Niederschlag, Luftdruck, Taupunkt, Globalstrahlung.
 
+    Die Werte sind nicht live: Die Stadt veröffentlicht die Reihe in Schüben,
+    nicht im Messtakt. Die Ausgabe nennt das Alter des neuesten Werts; bei
+    Fragen nach dem aktuellen Wetter dieses Alter mitnennen.
+
     Returns:
-        Aktuelle See-Messwerte mit Wasser- und Lufttemperatur, Wind, Pegel
+        Neueste veröffentlichte See-Messwerte samt Alter des neuesten Werts
     """
     try:
         resource_id = (
             WATER_TIEFENBRUNNEN_ID if params.station == "tiefenbrunnen" else WATER_MYTHENQUAI_ID
         )
         station_name = "Tiefenbrunnen" if params.station == "tiefenbrunnen" else "Mythenquai"
+        query = {
+            "resource_id": resource_id,
+            "sort": "timestamp_utc desc",
+            "limit": params.limit,
+        }
 
-        result = await ckan_request(
-            "datastore_search",
-            {
-                "resource_id": resource_id,
-                "sort": "timestamp_utc desc",
-                "limit": params.limit,
-            },
-        )
-        records = result.get("records", [])
+        # During the hourly reload the table is briefly empty (see config).
+        # An empty answer is asked again instead of being reported as "no data".
+        records: list[dict] = []
+        for attempt in range(WATER_RELOAD_RETRIES + 1):
+            if attempt:
+                await _sleep(WATER_RELOAD_RETRY_INTERVAL)
+            result = await ckan_request("datastore_search", query)
+            records = result.get("records", [])
+            if records:
+                break
 
         if not records:
-            return f"Keine Daten für Station {station_name} gefunden."
+            message = _water_empty_message(station_name)
+            if params.format == "json":
+                return _json_out(
+                    {"station": station_name, "count": 0, "measurements": [], "hint": message}
+                )
+            return message
+
+        newest = records[0]
+        age = _age_minutes(newest)
 
         if params.format == "json":
             return _json_out(
                 {
                     "station": station_name,
                     "count": len(records),
+                    "newest_utc": newest.get("timestamp_utc"),
+                    "age_minutes": age,
                     "measurements": _strip_ids(records),
                 }
             )
 
         lines = [f"## 🌊 Zürichsee Wetterstation {station_name}\n"]
-        lines.append("*Wasserschutzpolizei Zürich – alle 10 Min. aktualisiert*\n")
+        lines.append(
+            "*Wasserschutzpolizei Zürich – Messraster 10 Min., "
+            "von der Stadt in Schüben veröffentlicht, nicht live*\n"
+        )
+        if age is None:
+            lines.append("**Stand:** Alter des neuesten Messwerts unbekannt.\n")
+        else:
+            stamp = (
+                f"{newest['timestamp_cet']} Ortszeit"
+                if newest.get("timestamp_cet")
+                else f"{newest['timestamp_utc']} UTC"
+            )
+            lines.append(
+                f"**Stand:** neuester Messwert vor {_format_age(age)} ({stamp}). "
+                "Bei Fragen nach dem aktuellen Wetter dieses Alter mitnennen.\n"
+            )
 
         for r in records:
             ts = r.get("timestamp_cet", r.get("timestamp_utc", "?"))
@@ -432,7 +510,7 @@ async def zurich_water_weather(params: WaterWeatherInput) -> str:
             lines.append("")
 
         lines.append("---")
-        lines.append("*Daten: data.stadt-zuerich.ch – 10-Min.-Intervall*")
+        lines.append("*Daten: data.stadt-zuerich.ch – Messraster 10 Min.*")
         return "\n".join(lines)
 
     except Exception as e:

@@ -155,6 +155,9 @@ async def test_water_weather():
     result = await zurich_water_weather(WaterWeatherInput(station="tiefenbrunnen", limit=2))
     assert "Wassertemperatur" in result
     assert "Fehler" not in result
+    # Drift alarm: the age is computed from `timestamp_utc`. If the source
+    # renames the field or changes its format, the line reads "unbekannt".
+    assert "**Stand:** neuester Messwert vor " in result
 
 
 @pytest.mark.live

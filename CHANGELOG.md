@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`zurich_water_weather` meldet während des Neuimports der Quelle nicht mehr
+  «Keine Daten».** Die Stadt lädt beide Messreihen stündlich neu. Solange der
+  Import läuft, antwortet `datastore_search` mit HTTP 200, `success: true` und
+  einer leeren Tabelle. Gemessen am 15.12.2026 im Sekundentakt: 14 bis 16 s
+  bei Tiefenbrunnen, mindestens 12 s bei Mythenquai. In 411 Proben gab es
+  keinen halb geladenen Zustand, die Tabelle springt von alt über leer auf
+  neu. Das Tool machte daraus «Keine Daten für Station … gefunden.», eine
+  Aussage über die Messwerte, die die Quelle nicht gemacht hatte. Daran
+  scheiterte am 15.12.2026 der Live-Test vor dem Release 0.8.3.
+
+  Neu fragt das Tool eine leere Tabelle erneut ab, bis zu sechsmal im Abstand
+  von 5 s, also etwa doppelt so lange wie das gemessene Fenster
+  (`WATER_RELOAD_RETRIES`, `WATER_RELOAD_RETRY_INTERVAL`). Bleibt sie leer,
+  sagt die Meldung das so und hält das Modell an, daraus nicht zu schliessen,
+  dass es keine Werte gibt, und keine an ihrer Stelle anzugeben. Mit
+  `format=json` kommt auch dann JSON zurück, mit `count: 0` und einem Feld
+  `hint`; bisher kam dort Fliesstext. Die Tests stehen auf aufgezeichneten
+  Antworten der Quelle vor, während und nach einem Import
+  (`scripts/record_reload_window.py`, `tests/fixtures/PROVENANCE_neuimport.md`).
+
+### Changed
+
+- **`zurich_water_weather` nennt das Alter des neuesten Werts und behauptet
+  keine Echtzeit mehr.** Tooltext, Ausgabe und beide READMEs versprachen
+  «Echtzeit» und «alle 10 Min. aktualisiert». Gemessen am 15.12.2026: Die
+  Werte liegen im 10-Minuten-Raster vor, die Stadt veröffentlicht sie aber
+  stündlich, und schon beim Veröffentlichen ist der neueste gut eine Stunde
+  alt. Die Seite des Stationsbetreibers zeigte zur selben Zeit den Wert von
+  vor zwei Minuten, die Verzögerung entsteht also in der städtischen Kette.
+  Die Ausgabe trägt jetzt eine Zeile wie «Stand: neuester Messwert vor
+  64 Min. (… Ortszeit)», berechnet aus `timestamp_utc`, und `format=json` die
+  Felder `newest_utc` und `age_minutes`. Ist der Zeitstempel nicht lesbar,
+  steht dort «Alter unbekannt», statt zu schweigen. Eine feste Kadenz steht
+  bewusst nicht im Text für das Modell: Das berechnete Alter stimmt auch dann,
+  wenn die Stadt einmal länger nichts nachliefert.
+
 ## [0.8.3] - 2026-12-15
 
 Patch für Quellen, die nicht antworten. Bisher bekam das Modell dann
