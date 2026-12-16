@@ -178,7 +178,7 @@ def record(max_wait: float, sofort: bool = False) -> int:
             f"- Upload (`last_modified`): {p['upload_last_modified']}",
             f"- letzte volle Probe davor: {vorher}",
             f"- leer von {p['leer']['zeit']} bis {p['letzte_leere_probe']} "
-            f"({p['leere_proben']} Proben im Sekundentakt)",
+            f"({p['leere_proben']} Proben, eine je Runde: 1 s Pause plus Antwortzeit)",
             f"- wieder voll ab: {p['nachher']['zeit']}",
             "",
         ]
