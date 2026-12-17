@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-17
+
+Patch für das Wasserwetter. Während die Stadt die Messreihen neu einspielt,
+liefert die Quelle bis knapp 30 s lang eine leere Tabelle, und das Tool
+meldete daraus «Keine Daten». Jetzt fragt es bis zu 45 s nach. Bleibt die
+Tabelle leer, sagt es, dass das keine Auskunft über die Messwerte ist. Zudem
+nennt es das Alter des neuesten Werts, statt Echtzeit zu behaupten: Die Stadt
+veröffentlicht in Schüben, gemessen lag das Alter zwischen 17 Minuten und
+4 h 46 Min. Keine Signatur eines Tools ändert sich. Die JSON-Ausgabe von
+`zurich_water_weather` erhält die Felder `newest_utc` und `age_minutes`, im
+Leerfall `hint`.
+
+Gemessen auf dem Release-Stand: 509 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen. Das Wheel installiert sich in ein leeres venv und schliesst einen
+MCP-Handshake ab (26 Tools). Gegen die Quelle grün sind 29 von 32 Live-Tests,
+darunter das Wasserwetter und beide UGZ-Driftalarme. Rot sind weiterhin die
+drei zu Geoportal und Gemeinderat: Aus der Cloud-Umgebung bricht die
+Verbindung zu beiden Hosts ab, bevor sie antworten (Issue #151). Ihr Code ist
+seit 0.8.3 unverändert.
+
 ### Fixed
 
 - **`zurich_water_weather` meldet während des Neuimports der Quelle nicht mehr
