@@ -137,6 +137,17 @@ AIR_QUALITY_RESOURCE_PREFIX = "ugz_ogd_air_h1_"
 AIR_QUALITY_RESOURCE_ID = "90410203-4b4f-4a65-9015-1fca2792e04d"  # ugz_ogd_air_h1_2026
 WATER_TIEFENBRUNNEN_ID = "f86b3581-6fbc-4337-ab1a-b6ead9d15daf"
 WATER_MYTHENQUAI_ID = "61e26c94-c521-473f-b7bf-bb0d73f21e9f"
+# The city reloads both water-weather tables in batches, with no fixed cadence
+# (16.12.2026: none for four hours between 06:04 and 10:04 UTC). Minutes after
+# an upload, `datastore_search` answers HTTP 200, success=true, with an EMPTY
+# table. Measured from the first to the last empty probe: 14-16 s and at least
+# 12 s on 15.12.2026, 18.6 s and 26.5 s on 16.12.2026 — never a half-loaded
+# state, the table goes old -> empty -> new. So an empty answer is asked again,
+# up to WATER_RELOAD_RETRIES times at this interval: 45 s, about 1.5 times the
+# longest window. Not more: the TypeScript MCP SDK, which many clients build
+# on, cancels a request after 60 s by default (DEFAULT_REQUEST_TIMEOUT_MSEC).
+WATER_RELOAD_RETRY_INTERVAL = 5.0
+WATER_RELOAD_RETRIES = 9
 PEDESTRIAN_RESOURCE_ID = "ec1fc740-8e54-4116-aab7-3394575b4666"  # hystreet
 VBZ_REISENDE_ID = "38b0c1e5-1f4e-444d-975c-61a462aa8ca6"
 VBZ_LINIE_ID = "463f92e0-5b20-44b3-b27f-59499e331e8d"

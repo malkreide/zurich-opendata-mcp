@@ -32,7 +32,7 @@ MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open D
 ### Echtzeit-Umweltdaten
 - **`zurich_weather_live`** – 🌤️ Aktuelle Wetterdaten (Temperatur, Feuchte, Druck, Regen) von 4 UGZ-Stationen
 - **`zurich_air_quality`** – 🌬️ Live-Luftqualität (NO₂, O₃, PM10, PM2.5) mit WHO-Grenzwerten
-- **`zurich_water_weather`** – 🌊 Zürichsee-Daten (Wassertemperatur, Pegel, Wind) alle 10 Min.
+- **`zurich_water_weather`** – 🌊 Zürichsee-Daten (Wassertemperatur, Pegel, Wind) im 10-Minuten-Raster; die Stadt veröffentlicht sie in Schüben, die Ausgabe nennt deshalb das Alter des neuesten Werts
 
 ### Echtzeit-Mobilitätsdaten
 - **`zurich_pedestrian_traffic`** – 🚶 Passantenfrequenzen Bahnhofstrasse (3 Standorte, stündlich)

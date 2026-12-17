@@ -2,6 +2,10 @@
 
 Herkunft, Datum, Auswahlregel und SHA-256 stehen je Datei in
 ``tests/fixtures/PROVENANCE.md``, geschrieben von ``scripts/record_fixtures.py``.
+Ausnahme ist ``ckan_wasser_neuimport.json``: Sie laesst sich nur waehrend
+eines Imports der Quelle aufzeichnen, stammt deshalb von
+``scripts/record_reload_window.py`` und steht in
+``tests/fixtures/PROVENANCE_neuimport.md``.
 
 Ein fehlender Name ist ein Fehler und keine leere Struktur: Der Rueckfallwert
 eines Lookups waere sonst die ganze Ursache — ein Test gegen eine leere Fixture
@@ -23,6 +27,7 @@ def fixture_json(name: str) -> Any:
         available = sorted(p.stem for p in FIXTURES.glob("*.json"))
         raise FileNotFoundError(
             f"Keine Fixture {name!r} unter {FIXTURES}. Vorhanden: {available}. "
-            "Neu aufzeichnen mit `python scripts/record_fixtures.py`."
+            "Neu aufzeichnen mit `python scripts/record_fixtures.py`, das "
+            "Neuimport-Fenster mit `python scripts/record_reload_window.py`."
         )
     return json.loads(path.read_text(encoding="utf-8"))

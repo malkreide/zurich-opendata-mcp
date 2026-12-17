@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 import respx
+from fixture_data import fixture_json
 
 from zurich_opendata_mcp import resolver
 from zurich_opendata_mcp.config import (
@@ -22,8 +24,12 @@ from zurich_opendata_mcp.config import (
     METEO_RESOURCE_ID,
     PARKENDD_URL,
     VBZ_HALTESTELLEN_ID,
+    WATER_MYTHENQUAI_ID,
+    WATER_RELOAD_RETRIES,
+    WATER_RELOAD_RETRY_INTERVAL,
     WATER_TIEFENBRUNNEN_ID,
 )
+from zurich_opendata_mcp.tools import realtime
 from zurich_opendata_mcp.tools.realtime import (
     AirQualityInput,
     ParkingLiveInput,
@@ -343,11 +349,231 @@ async def test_air_quality_error_path():
     assert "Fehler bei Luftqualität" in result
 
 
+# ─── Water weather: the reload window ───────────────────────────────────────
+#
+# Recorded 16.12.2026 by scripts/record_reload_window.py, see
+# tests/fixtures/PROVENANCE_neuimport.md: what the source returns before,
+# during and after a reload, asked exactly as the tool asks.
+
+_RELOAD = fixture_json("ckan_wasser_neuimport")
+_STATION_IDS = {"tiefenbrunnen": WATER_TIEFENBRUNNEN_ID, "mythenquai": WATER_MYTHENQUAI_ID}
+
+
+def _recorded(station: str, which: str) -> httpx.Response:
+    entry = _RELOAD["stationen"][station][which]
+    return httpx.Response(entry["status"], json=entry["body"])
+
+
+@pytest.fixture
+def sleeps(monkeypatch) -> list[float]:
+    """Record the pauses the water tool takes between asking again."""
+    taken: list[float] = []
+
+    async def _record(seconds: float) -> None:
+        taken.append(seconds)
+
+    monkeypatch.setattr(realtime, "_sleep", _record)
+    return taken
+
+
+def test_the_recording_shows_an_empty_table_reported_as_success():
+    """The premise, from the source itself: 200, success, no rows, total 0."""
+    for station in _STATION_IDS:
+        rec = _RELOAD["stationen"][station]
+        assert rec["leer"]["status"] == 200
+        assert rec["leer"]["body"]["success"] is True
+        assert rec["leer"]["body"]["result"]["records"] == []
+        assert rec["leer"]["body"]["result"]["total"] == 0
+        assert rec["nachher"]["body"]["result"]["total"] > 1_000_000
+
+
+def _seconds(start: str, end: str) -> float:
+    return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+
+
+def test_the_retries_outlast_the_recorded_window_and_the_client_waits_for_them():
+    """The budget is tied to the recording, not to a number someone remembered.
+
+    The window's upper bound is the time from the last full answer before it to
+    the first full one after. The retries must outlast it, and the whole wait
+    must stay clear of the 60 s after which the TypeScript MCP SDK cancels a
+    request by default, with 10 s left for the requests themselves.
+    """
+    waited = WATER_RELOAD_RETRIES * WATER_RELOAD_RETRY_INTERVAL
+    windows = {
+        station: _seconds(rec["vorher"]["zeit"], rec["nachher"]["zeit"])
+        for station, rec in _RELOAD["stationen"].items()
+    }
+    assert max(windows.values()) > 20  # the recording holds a real window
+    assert waited > max(windows.values())
+    assert waited <= 60 - 10
+
+
+@pytest.mark.parametrize("station", ["tiefenbrunnen", "mythenquai"])
 @respx.mock
-async def test_water_empty_and_error():
-    respx.get(_DATASTORE).mock(return_value=_ckan({"total": 0, "records": []}))
-    empty = await zurich_water_weather(WaterWeatherInput(station="mythenquai"))
-    assert "Keine Daten für Station Mythenquai gefunden." == empty
+async def test_the_reload_window_is_asked_again_not_reported_as_no_data(station, sleeps):
+    route = respx.get(_DATASTORE).mock(
+        side_effect=[_recorded(station, "leer"), _recorded(station, "nachher")]
+    )
+
+    result = await zurich_water_weather(WaterWeatherInput(station=station))
+
+    assert route.call_count == 2
+    assert sleeps == [WATER_RELOAD_RETRY_INTERVAL]
+    assert all(_STATION_IDS[station] in str(c.request.url) for c in route.calls)
+    newest = _RELOAD["stationen"][station]["nachher"]["body"]["result"]["records"][0]
+    assert f"### {newest['timestamp_cet']}" in result
+    assert "leere Messreihe" not in result
+    assert "Keine Daten" not in result
+
+
+@respx.mock
+async def test_a_full_table_is_not_asked_twice(sleeps):
+    route = respx.get(_DATASTORE).mock(return_value=_recorded("tiefenbrunnen", "nachher"))
+
+    await zurich_water_weather(WaterWeatherInput())
+
+    assert route.call_count == 1
+    assert sleeps == []
+
+
+@respx.mock
+async def test_a_table_that_stays_empty_is_not_reported_as_no_data(sleeps):
+    route = respx.get(_DATASTORE).mock(return_value=_recorded("mythenquai", "leer"))
+
+    result = await zurich_water_weather(WaterWeatherInput(station="mythenquai"))
+
+    assert route.call_count == WATER_RELOAD_RETRIES + 1
+    assert sleeps == [WATER_RELOAD_RETRY_INTERVAL] * WATER_RELOAD_RETRIES
+    assert result == (
+        "Die Quelle lieferte für Station Mythenquai eine leere Messreihe, "
+        "auch nach 9 Nachfragen über 45 s. "
+        "Das ist keine Auskunft über die Messwerte: Daraus nicht schliessen, "
+        "dass es keine gibt, und keine Werte an ihrer Stelle angeben."
+    )
+    assert "Keine Daten" not in result
+
+
+@respx.mock
+async def test_an_empty_table_in_json_mode_still_answers_json(sleeps):
+    respx.get(_DATASTORE).mock(return_value=_recorded("tiefenbrunnen", "leer"))
+
+    payload = json.loads(await zurich_water_weather(WaterWeatherInput(format="json")))
+
+    assert payload["station"] == "Tiefenbrunnen"
+    assert payload["count"] == 0
+    assert payload["measurements"] == []
+    assert payload["hint"].startswith("Die Quelle lieferte für Station Tiefenbrunnen")
+    assert "keine Auskunft über die Messwerte" in payload["hint"]
+
+
+@respx.mock
+async def test_water_error_path_during_a_retry_is_reported_as_error(sleeps):
+    respx.get(_DATASTORE).mock(
+        side_effect=[_recorded("tiefenbrunnen", "leer"), httpx.Response(500)]
+    )
+    result = await zurich_water_weather(WaterWeatherInput())
+    assert "Fehler bei Wasserwetter" in result
+
+
+# ─── Water weather: the age of the newest value ─────────────────────────────
+
+
+def _freeze(monkeypatch, now: datetime) -> None:
+    monkeypatch.setattr(realtime, "_utcnow", lambda: now)
+
+
+def _naive_utc(raw: str) -> datetime:
+    return datetime.fromisoformat(raw).replace(tzinfo=UTC)
+
+
+@respx.mock
+async def test_the_age_of_the_newest_value_is_stated(monkeypatch):
+    body = _RELOAD["stationen"]["tiefenbrunnen"]["nachher"]["body"]
+    newest = body["result"]["records"][0]
+    # The recorded timestamp is naive (the import drops the offset): taken as UTC.
+    _freeze(monkeypatch, _naive_utc(newest["timestamp_utc"]) + timedelta(minutes=64))
+    respx.get(_DATASTORE).mock(return_value=httpx.Response(200, json=body))
+
+    result = await zurich_water_weather(WaterWeatherInput())
+
+    assert (
+        f"**Stand:** neuester Messwert vor 64 Min. ({newest['timestamp_cet']} Ortszeit)" in result
+    )
+    assert "Bei Fragen nach dem aktuellen Wetter dieses Alter mitnennen." in result
+    assert "nicht live" in result
+    assert "alle 10 Min. aktualisiert" not in result
+
+
+@respx.mock
+async def test_the_age_in_json_mode(monkeypatch):
+    body = _RELOAD["stationen"]["mythenquai"]["nachher"]["body"]
+    newest = body["result"]["records"][0]
+    _freeze(monkeypatch, _naive_utc(newest["timestamp_utc"]) + timedelta(minutes=97))
+    respx.get(_DATASTORE).mock(return_value=httpx.Response(200, json=body))
+
+    payload = json.loads(
+        await zurich_water_weather(WaterWeatherInput(station="mythenquai", format="json"))
+    )
+
+    assert payload["newest_utc"] == newest["timestamp_utc"]
+    assert payload["age_minutes"] == 97
+
+
+@pytest.mark.parametrize(
+    ("stamp", "now", "expected"),
+    [
+        # Past two hours the age reads in hours, not 125 minutes.
+        ("2026-12-15T08:00:00", "2026-12-15T10:05:00+00:00", "vor 2 h 5 Min."),
+        # An explicit offset is honoured, not overwritten with UTC.
+        ("2026-12-15T11:00:00+01:00", "2026-12-15T10:30:00+00:00", "vor 30 Min."),
+        # A timestamp ahead of the clock does not produce a negative age.
+        ("2026-12-15T10:10:00", "2026-12-15T10:00:00+00:00", "vor 0 Min."),
+    ],
+)
+@respx.mock
+async def test_the_age_reads_correctly(monkeypatch, stamp, now, expected):
+    _freeze(monkeypatch, datetime.fromisoformat(now))
+    respx.get(_DATASTORE).mock(
+        return_value=_ckan({"total": 1, "records": [{"timestamp_utc": stamp}]})
+    )
+
+    result = await zurich_water_weather(WaterWeatherInput())
+
+    assert f"**Stand:** neuester Messwert {expected} (" in result
+
+
+@respx.mock
+async def test_without_local_time_the_stamp_is_labelled_utc(monkeypatch):
+    _freeze(monkeypatch, datetime(2026, 12, 15, 10, 20, tzinfo=UTC))
+    respx.get(_DATASTORE).mock(
+        return_value=_ckan({"total": 1, "records": [{"timestamp_utc": "2026-12-15T10:00:00"}]})
+    )
+
+    result = await zurich_water_weather(WaterWeatherInput())
+
+    # Not passed off as local time: the label says which clock it is.
+    assert "**Stand:** neuester Messwert vor 20 Min. (2026-12-15T10:00:00 UTC)" in result
+
+
+@respx.mock
+async def test_an_unreadable_timestamp_says_the_age_is_unknown():
+    respx.get(_DATASTORE).mock(
+        return_value=_ckan({"total": 1, "records": [{"timestamp_cet": "gestern"}]})
+    )
+
+    result = await zurich_water_weather(WaterWeatherInput())
+    payload = json.loads(await zurich_water_weather(WaterWeatherInput(format="json")))
+
+    assert "**Stand:** Alter des neuesten Messwerts unbekannt." in result
+    assert payload["age_minutes"] is None
+
+
+def test_the_tool_no_longer_claims_real_time():
+    doc = zurich_water_weather.__doc__ or ""
+    assert "Echtzeit" not in doc
+    assert "nicht live" in doc
+    assert "Alter des neuesten Werts" in doc
 
 
 @respx.mock

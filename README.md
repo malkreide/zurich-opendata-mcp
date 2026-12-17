@@ -32,7 +32,7 @@ An MCP (Model Context Protocol) server providing AI-powered access to **Open Dat
 ### Real-Time Environmental Data
 - **`zurich_weather_live`** – 🌤️ Current weather (temperature, humidity, pressure, rain) from 4 UGZ stations
 - **`zurich_air_quality`** – 🌬️ Live air quality (NO₂, O₃, PM10, PM2.5) with WHO thresholds
-- **`zurich_water_weather`** – 🌊 Lake Zurich data (water temperature, level, wind) every 10 min
+- **`zurich_water_weather`** – 🌊 Lake Zurich data (water temperature, level, wind) in 10-min steps; the city publishes them in batches, so the output states the age of the newest value
 
 ### Real-Time Mobility Data
 - **`zurich_pedestrian_traffic`** – 🚶 Pedestrian counts on Bahnhofstrasse (3 locations, hourly)
