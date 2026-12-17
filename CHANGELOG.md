@@ -10,41 +10,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`zurich_water_weather` meldet während des Neuimports der Quelle nicht mehr
-  «Keine Daten».** Die Stadt lädt beide Messreihen in Schüben neu, am
-  15.12.2026 um 09:03, 10:07 und 11:03 UTC, danach bis 12:29 UTC keiner mehr.
-  Solange ein Import läuft, antwortet `datastore_search` mit HTTP 200, `success: true` und
-  einer leeren Tabelle. Gemessen am 15.12.2026 im Sekundentakt: 14 bis 16 s
-  bei Tiefenbrunnen, mindestens 12 s bei Mythenquai. In 411 Proben gab es
-  keinen halb geladenen Zustand, die Tabelle springt von alt über leer auf
-  neu. Das Tool machte daraus «Keine Daten für Station … gefunden.», eine
-  Aussage über die Messwerte, die die Quelle nicht gemacht hatte. Daran
-  scheiterte am 15.12.2026 der Live-Test vor dem Release 0.8.3.
+  «Keine Daten».** Die Stadt lädt beide Messreihen in Schüben neu, ohne festen
+  Takt: am 15.12.2026 um 09:03, 10:07, 11:03 und 13:04 UTC, am 16.12.2026
+  zwischen 06:04 und 10:04 UTC vier Stunden lang keiner. Einige Minuten nach
+  einem Upload antwortet `datastore_search` mit HTTP 200, `success: true` und
+  einer leeren Tabelle. Gemessen von der ersten bis zur letzten leeren Probe:
+  am 15.12.2026 14 bis 16 s bei Tiefenbrunnen und mindestens 12 s bei
+  Mythenquai, am 16.12.2026 18,6 s und 26,5 s, 5,5 bis 7 Minuten nach dem
+  Upload. Einen halb geladenen Zustand gab es nie, die Tabelle springt von alt
+  über leer auf neu. Das Tool machte daraus «Keine Daten für Station …
+  gefunden.», eine Aussage über die Messwerte, die die Quelle nicht gemacht
+  hatte. Daran scheiterte am 15.12.2026 der Live-Test vor dem Release 0.8.3.
 
-  Neu fragt das Tool eine leere Tabelle erneut ab, bis zu sechsmal im Abstand
-  von 5 s, also etwa doppelt so lange wie das gemessene Fenster
-  (`WATER_RELOAD_RETRIES`, `WATER_RELOAD_RETRY_INTERVAL`). Bleibt sie leer,
-  sagt die Meldung das so und hält das Modell an, daraus nicht zu schliessen,
-  dass es keine Werte gibt, und keine an ihrer Stelle anzugeben. Mit
-  `format=json` kommt auch dann JSON zurück, mit `count: 0` und einem Feld
-  `hint`; bisher kam dort Fliesstext. Die Tests stehen auf aufgezeichneten
-  Antworten der Quelle vor, während und nach einem Import
-  (`scripts/record_reload_window.py`, `tests/fixtures/PROVENANCE_neuimport.md`).
+  Neu fragt das Tool eine leere Tabelle erneut ab, bis zu neunmal im Abstand
+  von 5 s, zusammen 45 s, etwa das Anderthalbfache des längsten gemessenen
+  Fensters (`WATER_RELOAD_RETRIES`, `WATER_RELOAD_RETRY_INTERVAL`). Mehr nicht:
+  Das TypeScript-SDK für MCP, auf dem viele Clients aufbauen, bricht eine
+  Anfrage standardmässig nach 60 s ab. Bleibt die Tabelle leer, sagt die
+  Meldung das so und hält das Modell an, daraus nicht zu schliessen, dass es
+  keine Werte gibt, und keine an ihrer Stelle anzugeben. Mit `format=json`
+  kommt auch dann JSON zurück, mit `count: 0` und einem Feld `hint`; bisher kam
+  dort Fliesstext. Die Tests stehen auf aufgezeichneten Antworten der Quelle
+  vor, während und nach einem Import (`scripts/record_reload_window.py`,
+  `tests/fixtures/PROVENANCE_neuimport.md`).
 
 ### Changed
 
 - **`zurich_water_weather` nennt das Alter des neuesten Werts und behauptet
   keine Echtzeit mehr.** Tooltext, Ausgabe und beide READMEs versprachen
-  «Echtzeit» und «alle 10 Min. aktualisiert». Gemessen am 15.12.2026: Die
-  Werte liegen im 10-Minuten-Raster vor, die Stadt veröffentlicht sie aber
-  in Schüben, und schon beim Veröffentlichen ist der neueste gut eine Stunde
-  alt. Um 12:19 UTC war er 2 h 19 Min. alt, weil der nächste Schub ausblieb. Die Seite des Stationsbetreibers zeigte zur selben Zeit den Wert von
-  vor zwei Minuten, die Verzögerung entsteht also in der städtischen Kette.
-  Die Ausgabe trägt jetzt eine Zeile wie «Stand: neuester Messwert vor
-  64 Min. (… Ortszeit)», berechnet aus `timestamp_utc`, und `format=json` die
-  Felder `newest_utc` und `age_minutes`. Ist der Zeitstempel nicht lesbar,
-  steht dort «Alter unbekannt», statt zu schweigen. Eine feste Kadenz steht
-  bewusst nicht im Text für das Modell: Das berechnete Alter stimmt auch dann,
-  wenn die Stadt einmal länger nichts nachliefert.
+  «Echtzeit» und «alle 10 Min. aktualisiert». Die Werte liegen im
+  10-Minuten-Raster vor, die Stadt veröffentlicht sie aber in Schüben.
+  Gemessen am 16.12.2026: Die hochgeladene Datei reicht bis etwa 15 Minuten
+  vor den Upload, die Tabelle, die das Tool liest, zieht 2 bis 7 Minuten
+  danach nach. Das Alter kommt also vor allem aus den Lücken zwischen den
+  Uploads; über zwei Stunden Messung lag es zwischen 17 Minuten und
+  4 h 46 Min. Die Ausgabe trägt jetzt eine Zeile wie «Stand: neuester
+  Messwert vor 64 Min. (… Ortszeit)», berechnet aus `timestamp_utc`, und
+  `format=json` die Felder `newest_utc` und `age_minutes`. Ist der Zeitstempel
+  nicht lesbar, steht dort «Alter unbekannt», statt zu schweigen. Eine feste
+  Kadenz steht bewusst nicht im Text für das Modell: Das berechnete Alter
+  stimmt auch dann, wenn die Stadt einmal länger nichts nachliefert.
 
 ## [0.8.3] - 2026-12-15
 

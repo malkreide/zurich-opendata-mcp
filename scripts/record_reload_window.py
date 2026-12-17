@@ -7,7 +7,8 @@ WARUM EIN EIGENES SKRIPT. Die Stadt laedt die Messreihen der beiden
 Wetterstationen der Wasserschutzpolizei in Schueben neu. Waehrend des Imports
 antwortet `datastore_search` mit HTTP 200, `success: true` und einer leeren
 Tabelle. Gemessen am 15.12.2026: 14 bis 16 s bei Tiefenbrunnen, mindestens 12 s
-bei Mythenquai, in 411 Proben im Sekundentakt kein halb geladener Zustand —
+bei Mythenquai, in 411 Proben im Sekundentakt kein halb geladener Zustand,
+ebenso am 16.12.2026 bei 18,6 s und 26,5 s, 5,5 bis 7 Minuten nach dem Upload —
 die Tabelle springt von alt ueber leer auf neu. `zurich_water_weather` meldete
 daraus «Keine Daten fuer Station … gefunden.»
 

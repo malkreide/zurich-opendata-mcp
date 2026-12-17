@@ -351,7 +351,7 @@ async def test_air_quality_error_path():
 
 # ─── Water weather: the reload window ───────────────────────────────────────
 #
-# Recorded 15.12.2026 by scripts/record_reload_window.py, see
+# Recorded 16.12.2026 by scripts/record_reload_window.py, see
 # tests/fixtures/PROVENANCE_neuimport.md: what the source returns before,
 # during and after a reload, asked exactly as the tool asks.
 
@@ -385,6 +385,28 @@ def test_the_recording_shows_an_empty_table_reported_as_success():
         assert rec["leer"]["body"]["result"]["records"] == []
         assert rec["leer"]["body"]["result"]["total"] == 0
         assert rec["nachher"]["body"]["result"]["total"] > 1_000_000
+
+
+def _seconds(start: str, end: str) -> float:
+    return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+
+
+def test_the_retries_outlast_the_recorded_window_and_the_client_waits_for_them():
+    """The budget is tied to the recording, not to a number someone remembered.
+
+    The window's upper bound is the time from the last full answer before it to
+    the first full one after. The retries must outlast it, and the whole wait
+    must stay clear of the 60 s after which the TypeScript MCP SDK cancels a
+    request by default, with 10 s left for the requests themselves.
+    """
+    waited = WATER_RELOAD_RETRIES * WATER_RELOAD_RETRY_INTERVAL
+    windows = {
+        station: _seconds(rec["vorher"]["zeit"], rec["nachher"]["zeit"])
+        for station, rec in _RELOAD["stationen"].items()
+    }
+    assert max(windows.values()) > 20  # the recording holds a real window
+    assert waited > max(windows.values())
+    assert waited <= 60 - 10
 
 
 @pytest.mark.parametrize("station", ["tiefenbrunnen", "mythenquai"])
@@ -425,7 +447,7 @@ async def test_a_table_that_stays_empty_is_not_reported_as_no_data(sleeps):
     assert sleeps == [WATER_RELOAD_RETRY_INTERVAL] * WATER_RELOAD_RETRIES
     assert result == (
         "Die Quelle lieferte für Station Mythenquai eine leere Messreihe, "
-        "auch nach 6 Nachfragen über 30 s. "
+        "auch nach 9 Nachfragen über 45 s. "
         "Das ist keine Auskunft über die Messwerte: Daraus nicht schliessen, "
         "dass es keine gibt, und keine Werte an ihrer Stelle angeben."
     )
