@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   schon heute, dass die Quelle nicht antwortet, und die drei roten
   Live-Tests zeigen an, wann die Sperre fällt. Dann fällt auch der Hinweis.
 
+### Fixed
+
+- **Die Zahl der Katalog-Datensätze stimmt wieder: rund 950, davon rund 250
+  des Kantons Zürich.** Am 14.12.2026 hat die Stadt 251 Datensätze des
+  Kantons in ihren Katalog übernommen. Sie tragen das Kürzel `ktzh_`, als
+  Herausgeber kantonale Ämter und als Organisation «Stadt Zürich»; gepflegt
+  werden sie von «Open Data Zürich», und die Übernahme wird täglich
+  aufgefrischt. Am 18.12.2026 meldeten `package_search` und die Webseite des
+  Katalogs übereinstimmend 950 Datensätze: 253 des Kantons und 697 der Stadt.
+
+  Korrigiert in beiden READMEs, `EXAMPLES.md` und im Modul-Docstring von
+  `server.py`. Keine Tool-Beschreibung nennt die Zahl, und die Ausgabe der
+  Suche weist die Herkunft schon heute unter «Autor» aus.
+
 ## [0.8.4] - 2026-12-17
 
 Patch für das Wasserwetter. Während die Stadt die Messreihen neu einspielt,
