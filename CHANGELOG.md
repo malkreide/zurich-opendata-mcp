@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Beide READMEs nennen, was aus Nordamerika nicht erreichbar ist** (#151).
+  Das Geoportal-WFS und die Paris API liegen im eigenen Netz der Stadt
+  Zürich, und dieses nimmt seit Mitte Dezember 2026 keine Verbindungen aus
+  den USA und Kanada an. Gemessen am 18.12.2026 über check-host.net: TCP 443
+  aus fünf US-Standorten und aus Vancouver ohne Verbindungsaufbau, aus
+  Europa und Asien normal; `data.stadt-zuerich.ch` war im selben Lauf von
+  überall erreichbar. Betroffen sind `zurich_geo_features`,
+  `zurich_parliament_search`, `zurich_parliament_members` und die Resource
+  `zurich://geo/{layer_id}`. Am Code ändert sich nichts: Die Tools melden
+  schon heute, dass die Quelle nicht antwortet, und die drei roten
+  Live-Tests zeigen an, wann die Sperre fällt. Dann fällt auch der Hinweis.
+
 ## [0.8.4] - 2026-12-17
 
 Patch für das Wasserwetter. Während die Stadt die Messreihen neu einspielt,
