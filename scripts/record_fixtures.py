@@ -14,10 +14,9 @@ stehen: `group_list`, `group_show` und `package_search`, dazu eine Antwort von
 Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
 Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
 ungueltige Anfragen neben ihrer korrigierten Form, wofuer CKAN «nicht
-gefunden» meldet, und zuletzt die Schreibweise der Namen und IDs im ganzen
-Katalog. Die
-Auswahlregel je
-Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
+gefunden» meldet, die Schreibweise der Namen und IDs im ganzen Katalog und
+zuletzt die Katalogstatistik mit der Verteilung der Lizenzen. Die Auswahlregel
+je Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
 
@@ -44,6 +43,7 @@ from pathlib import Path
 import httpx
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, STRB_RESOURCE_ID
+from zurich_opendata_mcp.tools.catalog import CATALOG_STATS_PARAMS
 from zurich_opendata_mcp.tools.strb import _strb_sql, _strb_where_clause
 
 # Der Import von tools/strb.py legt den MCP-Server an, und der meldet jede
@@ -636,6 +636,24 @@ def record() -> int:
             f"{CKAN}/package_list, /package_search?rows={CASE_ROWS}&start=…",
             "Zusammenfassung ueber den ganzen Katalog: Anzahl Namen, Pakete und Ressourcen, "
             "dazu jeder Name und jede ID mit Grossbuchstaben",
+        )
+
+        # 13) Die Katalogstatistik, mit genau der Anfrage von
+        #     `zurich_catalog_stats`. Sie belegt die Form der Facette
+        #     `license_id` und dass nicht alles CC0 ist.
+        r = c.get(f"{CKAN}/package_search", params={**CATALOG_STATS_PARAMS})
+        r.raise_for_status()
+        stats = unwrap(r)
+        licences = (stats.get("search_facets") or {}).get("license_id", {}).get("items", [])
+        if not licences:
+            raise SystemExit("package_search: keine Facette license_id — Antwortform geaendert?")
+        write(
+            "ckan_katalog_statistik.json",
+            stats,
+            f"{CKAN}/package_search?"
+            + "&".join(f"{k}={v}" for k, v in CATALOG_STATS_PARAMS.items()),
+            f"vollstaendig, wie `zurich_catalog_stats` fragt; {stats.get('count')} Datensaetze, "
+            f"{len(licences)} Lizenzen in der Facette",
         )
 
     _write_provenance(recorded_at, entries)

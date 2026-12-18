@@ -1,14 +1,14 @@
 {
   "package_list": {
-    "namen": 1127,
+    "namen": 1125,
     "mit_grossbuchstaben": []
   },
   "package_search": {
-    "count": 952,
-    "pakete": 952,
+    "count": 950,
+    "pakete": 950,
     "namen_mit_grossbuchstaben": [],
     "paket_ids_mit_grossbuchstaben": [],
-    "ressourcen": 4514,
+    "ressourcen": 4505,
     "ressourcen_ids_mit_grossbuchstaben": []
   }
 }

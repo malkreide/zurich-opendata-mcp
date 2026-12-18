@@ -62,7 +62,7 @@ MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open D
 
 ### Analyse-Tools
 - **`zurich_analyze_datasets`** – Umfassende Analyse: Relevanz, Aktualität, Datenstruktur
-- **`zurich_catalog_stats`** – Katalog-Übersicht mit Statistiken
+- **`zurich_catalog_stats`** – Katalog-Übersicht mit Statistiken, auch wie viele Datensätze unter welcher Lizenz stehen
 - **`zurich_find_school_data`** – Kuratierte Suche nach schulrelevanten Datensätzen
 
 ### MCP Resources
@@ -378,7 +378,7 @@ und [`CHANGELOG.md`](CHANGELOG.md) gemeinsam bewegen.
 - **Keine Personendaten:** Die APIs liefern offene Stadtdatensätze (Parkplatzbelegung, Wettermessungen, Parlamentsgeschäfte). Keine personenbezogenen Daten werden durch diesen Server verarbeitet oder gespeichert.
 - **Rate Limits:** CKAN-Suche und ParkenDD sind öffentliche APIs ohne dokumentierte Rate Limits; `rows`- und `limit`-Parameter konservativ einsetzen. Jede Anfrage an eine Quelle hat ein Budget von 25 Sekunden, Wiederholungen eingeschlossen. Darin werden Verbindungsfehler, Timeouts, HTTP 5xx und 429 mit gestreutem, exponentiell wachsendem Abstand wiederholt (höchstens 4 Versuche, `Retry-After` wird beachtet); andere 4xx-Antworten nicht. Der Verbindungsaufbau bricht nach 10 Sekunden ab, sodass eine Verbindung, die nie zustande kommt, mindestens zweimal versucht wird.
 - **Datenaktualität:** Echtzeit-Tools (Parkplätze, Wetter, Luftqualität) spiegeln den Upstream-Stand zum Abfragezeitpunkt wider. Messdaten werden nie gecacht; einzig die Auflösung der aktuellen Jahres-Ressourcen-ID der UGZ-Datensätze (Wetter/Luftqualität) wird 24h im Prozess gecacht.
-- **Nutzungsbedingungen:** Die Daten unterliegen den Nutzungsbedingungen der jeweiligen Quelle — [data.stadt-zuerich.ch](https://data.stadt-zuerich.ch), [ParkenDD](https://github.com/offenesdresden/ParkAPI), [gemeinderat-zuerich.ch](https://www.gemeinderat-zuerich.ch). Alle Stadtdaten stehen unter CC0 (Open by Default seit 2021).
+- **Nutzungsbedingungen:** Die Daten unterliegen den Nutzungsbedingungen der jeweiligen Quelle — [data.stadt-zuerich.ch](https://data.stadt-zuerich.ch), [ParkenDD](https://github.com/offenesdresden/ParkAPI), [gemeinderat-zuerich.ch](https://www.gemeinderat-zuerich.ch). Der grösste Teil des Katalogs steht unter CC0 (Open by Default seit 2021), aber nicht alles: Im Dezember 2026 standen 29 von 950 Datensätzen unter CC BY oder CC BY-SA. Diese verlangen die Nennung der Quelle, CC BY-SA zusätzlich die Weitergabe unter derselben Lizenz. `zurich_get_dataset` nennt die Lizenz je Datensatz, `zurich_catalog_stats` die aktuelle Verteilung.
 - **Aus Nordamerika nicht erreichbar (gemessen am 18.12.2026):** Das Geoportal-WFS (`www.ogd.stadt-zuerich.ch`) und die Paris API (`www.gemeinderat-zuerich.ch`) liegen im eigenen Netz der Stadt Zürich. Dieses Netz nimmt seit Mitte Dezember 2026 keine Verbindungen aus den USA und Kanada an; aus Europa und Asien antworten beide Dienste normal. Läuft der Server in Nordamerika, auch in einer US-Cloud-Region oder auf einem GitHub-Runner, liefern `zurich_geo_features`, `zurich_parliament_search` und `zurich_parliament_members` deshalb keine Daten: Sie melden, dass die Quelle innerhalb von 25 Sekunden nicht geantwortet hat, und die Resource `zurich://geo/{layer_id}` gibt einen Fehler zurück. Ob die Sperre gewollt ist und wie lange sie gilt, ist nicht bekannt; siehe [#151](https://github.com/malkreide/zurich-opendata-mcp/issues/151). CKAN auf `data.stadt-zuerich.ch`, ParkenDD und Zürich Tourismus liegen anderswo und sind nicht betroffen.
 - **Keine Gewähr:** Dieses Projekt ist eine Community-Initiative ohne Verbindung zur Stadt Zürich oder den API-Anbietern. Verfügbarkeit hängt von den vorgelagerten APIs ab.
 
@@ -397,7 +397,8 @@ Restrisiken finden Sie in [SECURITY.de.md](SECURITY.de.md) ([English](SECURITY.m
 ## 📜 Lizenz
 
 MIT License — siehe [LICENSE](LICENSE). Alle genutzten Daten stehen unter offenen
-Lizenzen (CC0 / Open by Default seit 2021).
+Lizenzen, die meisten unter CC0 (Open by Default seit 2021); einzelne Datensätze
+verlangen die Nennung der Quelle (CC BY, CC BY-SA).
 
 ## 👤 Autorin
 

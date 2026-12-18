@@ -7,6 +7,8 @@ list_categories, list_tags, catalog_stats and find_school_data.
 
 from __future__ import annotations
 
+import json
+
 import httpx
 import respx
 from fixture_data import fixture_json
@@ -127,6 +129,81 @@ async def test_catalog_stats():
     assert "**Gesamtzahl Datensätze**: 900" in result
     assert "**Bildung**: 42" in result
     assert "**CSV**: 500" in result
+
+
+# Bis 0.8.4 behauptete das Tool pauschal «CC0» für den ganzen Katalog. Die
+# Aufzeichnung vom 18.12.2026 zeigt 29 von 950 Datensätzen unter CC BY oder
+# CC BY-SA: Für sie ist die Quelle zu nennen.
+
+
+@respx.mock
+async def test_catalog_stats_names_every_licence_the_source_reports():
+    recorded = fixture_json("ckan_katalog_statistik")
+    route = respx.get(_SEARCH).mock(return_value=_ckan(recorded))
+
+    result = await zurich_catalog_stats()
+
+    asked = json.loads(route.calls.last.request.url.params["facet.field"])
+    assert "license_id" in asked
+    items = recorded["search_facets"]["license_id"]["items"]
+    cc0 = next(i["count"] for i in items if i["name"] == "cc-zero")
+    other = recorded["count"] - cc0
+    assert other > 0, "Vorbedingung: Die Aufzeichnung enthält Datensätze ohne CC0"
+    for item in items:
+        assert f"- **{item['display_name']}** (`{item['name']}`): {item['count']}" in result
+    assert f"{other} von {recorded['count']} Datensätzen stehen nicht unter CC0" in result
+    assert "`zurich_get_dataset`" in result
+    assert "Open by Default" not in result
+
+
+@respx.mock
+async def test_catalog_stats_says_all_cc0_only_when_the_counts_show_it():
+    respx.get(_SEARCH).mock(
+        return_value=_ckan(
+            {
+                "count": 5,
+                "search_facets": {
+                    "license_id": {
+                        "items": [
+                            {
+                                "name": "cc-zero",
+                                "display_name": "Creative Commons CCZero",
+                                "count": 5,
+                            }
+                        ]
+                    }
+                },
+            }
+        )
+    )
+
+    result = await zurich_catalog_stats()
+
+    assert "Alle 5 Datensätze stehen unter CC0." in result
+    assert "nicht unter CC0" not in result
+
+
+@respx.mock
+async def test_catalog_stats_without_licence_facet_claims_no_licence():
+    respx.get(_SEARCH).mock(
+        return_value=_ckan(
+            {
+                "count": 5,
+                "search_facets": {
+                    "groups": {
+                        "items": [{"name": "bildung", "display_name": "Bildung", "count": 5}]
+                    }
+                },
+            }
+        )
+    )
+
+    result = await zurich_catalog_stats()
+
+    assert "Nicht ermittelt" in result
+    assert "Daraus nicht auf CC0 schliessen" in result
+    assert "stehen unter CC0" not in result
+    assert "**Bildung**: 5" in result
 
 
 # ─── find_school_data ────────────────────────────────────────────────────────
