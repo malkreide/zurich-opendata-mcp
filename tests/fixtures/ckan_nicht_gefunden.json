@@ -229,7 +229,7 @@
             "D3ID": "Unbekannt",
             "D4ID": "Unbekannt",
             "MessungDatZeit": "2026-01-01T00:00:00",
-            "LieferDat": "2026-11-19",
+            "LieferDat": "2026-12-17",
             "AnzFahrzeuge": "220",
             "AnzFahrzeugeStatus": "Gemessen"
           }
@@ -328,7 +328,7 @@
           "start": "/api/3/action/datastore_search?resource_id=e9af01b4-a18a-4076-b0a4-a88708f6f6e2&limit=1",
           "next": "/api/3/action/datastore_search?resource_id=e9af01b4-a18a-4076-b0a4-a88708f6f6e2&limit=1&offset=1"
         },
-        "total": 1674672,
+        "total": 1817808,
         "total_was_estimated": false
       }
     }
@@ -436,7 +436,7 @@
         "records": [
           {
             "_id": 1,
-            "_full_text": "'-01':22,23 '-11':28 '-19':29 '00':25,26 '1':16 '1243936.2':11 '2':17 '2026':21,27 '220':30 '2683009.89':10 '451':8 '789':13 'auswärt':12 'badanstalt':14 'gemessen':31 'seestrass':4,7 'strandbad':5 't00':24 'unbekannt':2,9,18,19,20 'wollishofen':6,15 'z001':3 'z001m001':1",
+            "_full_text": "'-01':22,23 '-12':28 '-17':29 '00':25,26 '1':16 '1243936.2':11 '2':17 '2026':21,27 '220':30 '2683009.89':10 '451':8 '789':13 'auswärt':12 'badanstalt':14 'gemessen':31 'seestrass':4,7 'strandbad':5 't00':24 'unbekannt':2,9,18,19,20 'wollishofen':6,15 'z001':3 'z001m001':1",
             "MSID": "Z001M001",
             "MSName": "Unbekannt",
             "ZSID": "Z001",
@@ -455,7 +455,7 @@
             "D3ID": "Unbekannt",
             "D4ID": "Unbekannt",
             "MessungDatZeit": "2026-01-01T00:00:00",
-            "LieferDat": "2026-11-19",
+            "LieferDat": "2026-12-17",
             "AnzFahrzeuge": "220",
             "AnzFahrzeugeStatus": "Gemessen"
           }

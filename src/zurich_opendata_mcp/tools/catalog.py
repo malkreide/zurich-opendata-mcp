@@ -37,6 +37,72 @@ _DATASET_NOT_FOUND = (
     "und wird hier ebenfalls nicht gefunden."
 )
 
+# Die Anfrage, aus der `zurich_catalog_stats` seinen Überblick baut.
+# `scripts/record_fixtures.py` stellt dieselbe, damit die Fixture die Antwort
+# auf genau diese Parameter zeigt.
+#
+# Die Lizenzen kommen aus der Facette `license_id` und nicht aus einer festen
+# Zeile: Bis 0.8.4 stand hier pauschal «CC0», während am 18.12.2026 29 von 950
+# Datensätzen unter CC BY oder CC BY-SA standen.
+CATALOG_STATS_PARAMS: dict[str, str | int] = {
+    "q": "*:*",
+    "rows": 0,
+    "facet.field": '["license_id", "groups", "res_format"]',
+    "facet.limit": "15",
+}
+
+# CKANs Kennung für CC0 in der Facette `license_id`.
+_CC0 = "cc-zero"
+
+
+def _facet_items(facets: dict, field: str) -> list[dict] | None:
+    """Einträge einer Facette, die häufigsten zuerst.
+
+    ``None``, wenn die Quelle die Facette nicht geliefert hat. CKAN gibt
+    `search_facets` als ``{"items": [...]}`` aus, das ältere `facets` als Liste.
+    """
+    if field not in facets:
+        return None
+    raw = facets[field]
+    if isinstance(raw, dict):
+        items = raw.get("items", [])
+    else:
+        items = raw if isinstance(raw, list) else []
+    return sorted(items, key=lambda x: x.get("count", 0), reverse=True)
+
+
+def _licence_lines(facets: dict, total: int) -> list[str]:
+    """Abschnitt «Lizenzen» aus der Facette `license_id`.
+
+    Fehlt die Facette, wird nichts behauptet: Eine fehlende Angabe ist keine
+    Auskunft, dass alles CC0 sei.
+    """
+    lines = ["### Lizenzen"]
+    items = _facet_items(facets, "license_id")
+    if not items:
+        lines.append(
+            "Nicht ermittelt: Die Quelle hat keine Verteilung der Lizenzen geliefert. "
+            "Daraus nicht auf CC0 schliessen; die Lizenz je Datensatz nennt "
+            "`zurich_get_dataset`."
+        )
+        return lines
+    for item in items:
+        name = item.get("name", "?")
+        label = item.get("display_name") or name
+        lines.append(f"- **{label}** (`{name}`): {item.get('count', 0)}")
+    cc0 = sum(i.get("count", 0) for i in items if i.get("name") == _CC0)
+    other = total - cc0
+    if other > 0:
+        lines.append(
+            f"\n{other} von {total} Datensätzen stehen nicht unter CC0. Ihre Lizenz "
+            "kann Bedingungen stellen, etwa die Nennung der Quelle. Vor dem "
+            "Weiterverwenden die Lizenz des einzelnen Datensatzes prüfen; "
+            "`zurich_get_dataset` nennt sie."
+        )
+    else:
+        lines.append(f"\nAlle {total} Datensätze stehen unter CC0.")
+    return lines
+
 
 class SearchDatasetsInput(BaseModel):
     """Input für die Datensatz-Suche."""
@@ -497,55 +563,37 @@ async def zurich_analyze_datasets(
 async def zurich_catalog_stats() -> str:
     """Gibt einen Überblick über den gesamten Open-Data-Katalog der Stadt Zürich.
 
-    Zeigt Gesamtzahl der Datensätze, Verteilung nach Kategorien,
-    häufigste Formate und Tags.
+    Zeigt die Gesamtzahl der Datensätze, wie viele unter welcher Lizenz
+    stehen, die Verteilung nach Kategorien und die häufigsten Formate. Die
+    Lizenz gilt je Datensatz: Nicht alle stehen unter CC0.
 
     Returns:
         Statistik-Übersicht des Katalogs
     """
     try:
-        # Get faceted stats
-        result = await ckan_request(
-            "package_search",
-            {
-                "q": "*:*",
-                "rows": 0,
-                "facet.field": '["groups", "res_format", "tags"]',
-                "facet.limit": "15",
-            },
-        )
+        result = await ckan_request("package_search", dict(CATALOG_STATS_PARAMS))
         total = result["count"]
         facets = result.get("search_facets", result.get("facets", {}))
 
         lines = [
             "## Open Data Katalog – Stadt Zürich",
             f"**Gesamtzahl Datensätze**: {total}\n",
-            f"**Portal**: {CKAN_BASE_URL}",
-            "**Lizenz**: Creative Commons CC0 (Open by Default seit 2021)\n",
+            f"**Portal**: {CKAN_BASE_URL}\n",
         ]
+        lines.extend(_licence_lines(facets, total))
 
-        # Groups
-        if "groups" in facets:
-            lines.append("### Kategorien")
-            groups = facets["groups"]
-            if isinstance(groups, dict):
-                items = groups.get("items", [])
-            else:
-                items = groups if isinstance(groups, list) else []
-            for item in sorted(items, key=lambda x: x.get("count", 0), reverse=True):
+        groups = _facet_items(facets, "groups")
+        if groups is not None:
+            lines.append("\n### Kategorien")
+            for item in groups:
                 lines.append(
                     f"- **{item.get('display_name', item.get('name', '?'))}**: {item.get('count', 0)}"
                 )
 
-        # Formats
-        if "res_format" in facets:
+        fmts = _facet_items(facets, "res_format")
+        if fmts is not None:
             lines.append("\n### Häufigste Formate")
-            fmts = facets["res_format"]
-            if isinstance(fmts, dict):
-                items = fmts.get("items", [])
-            else:
-                items = fmts if isinstance(fmts, list) else []
-            for item in sorted(items, key=lambda x: x.get("count", 0), reverse=True)[:10]:
+            for item in fmts[:10]:
                 lines.append(
                     f"- **{item.get('display_name', item.get('name', '?'))}**: {item.get('count', 0)}"
                 )

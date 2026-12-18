@@ -239,6 +239,11 @@ async def test_catalog_stats():
     result = await zurich_catalog_stats()
     kopf = "## Open Data Katalog – Stadt Zürich"
     assert _kopf_und_anzahl(result, kopf, r"\*\*Gesamtzahl Datensätze\*\*: (\d+)") > 0
+    # Die Lizenzen kommen aus der Facette `license_id`. Fehlt sie, meldet das
+    # Tool «Nicht ermittelt» — richtig, aber dann hat die Quelle ihre Antwort
+    # geändert, und das soll hier auffallen.
+    assert "Nicht ermittelt" not in result
+    assert "(`cc-zero`)" in result
 
 
 @pytest.mark.live

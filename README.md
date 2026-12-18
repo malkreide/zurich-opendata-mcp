@@ -62,7 +62,7 @@ An MCP (Model Context Protocol) server providing AI-powered access to **Open Dat
 
 ### Analysis Tools
 - **`zurich_analyze_datasets`** – Comprehensive analysis: relevance, recency, data structure
-- **`zurich_catalog_stats`** – Catalog overview with statistics
+- **`zurich_catalog_stats`** – Catalog overview with statistics, including how many datasets are under which licence
 - **`zurich_find_school_data`** – Curated search for education-related datasets
 
 ### MCP Resources
@@ -375,7 +375,7 @@ then move the constant, this section, `README.de.md` and
 - **No personal data:** The APIs return open civic datasets (parking occupancy, weather readings, parliamentary proceedings). No personally identifiable information (PII) is processed or stored by this server.
 - **Rate limits:** CKAN Solr search and ParkenDD are public APIs without documented rate limits; use `rows` and `limit` parameters conservatively. Each upstream request has a 25s budget, retries included. Within it, connection errors, timeouts, HTTP 5xx and 429 are retried with jittered exponential backoff (at most 4 attempts, honouring `Retry-After`); other 4xx responses are not retried. Connection setup gives up after 10s, so a connection that never completes is tried at least twice.
 - **Data freshness:** Real-time tools (parking, weather, air quality) reflect the upstream source at query time. Measurement data is never cached; only the lookup of the current per-year UGZ resource ID (weather/air quality) is cached in-process for 24h.
-- **Terms of service:** Data is subject to the ToS of each source — [data.stadt-zuerich.ch](https://data.stadt-zuerich.ch), [ParkenDD](https://github.com/offenesdresden/ParkAPI), [gemeinderat-zuerich.ch](https://www.gemeinderat-zuerich.ch). All City of Zurich data is published under CC0 (Open by Default since 2021).
+- **Terms of service:** Data is subject to the ToS of each source — [data.stadt-zuerich.ch](https://data.stadt-zuerich.ch), [ParkenDD](https://github.com/offenesdresden/ParkAPI), [gemeinderat-zuerich.ch](https://www.gemeinderat-zuerich.ch). Most of the catalogue is published under CC0 (Open by Default since 2021), but not all of it: in December 2026, 29 of 950 datasets were under CC BY or CC BY-SA, which require attribution and, for BY-SA, sharing under the same licence. `zurich_get_dataset` shows the licence of each dataset, `zurich_catalog_stats` the current distribution.
 - **Not reachable from North America (measured 18 Dec 2026):** The Geoportal WFS (`www.ogd.stadt-zuerich.ch`) and the Paris API (`www.gemeinderat-zuerich.ch`) are hosted in the City of Zurich's own network. Since mid-December 2026 that network has accepted no connections from the USA or Canada, while connections from Europe and Asia work normally. A server running in North America, US cloud regions and GitHub-hosted runners included, therefore gets no data from `zurich_geo_features`, `zurich_parliament_search` and `zurich_parliament_members`: they report that the source did not answer within 25s, and the `zurich://geo/{layer_id}` resource returns an error. Whether the block is intentional and how long it will last is not known; see [#151](https://github.com/malkreide/zurich-opendata-mcp/issues/151). CKAN at `data.stadt-zuerich.ch`, ParkenDD and Zurich Tourism are hosted elsewhere and are not affected.
 - **No guarantees:** This server is a community project, not affiliated with the City of Zurich or any of the API providers. Availability depends on upstream APIs.
 
@@ -394,7 +394,8 @@ posture and accepted-risk decisions.
 ## 📜 License
 
 MIT License — see [LICENSE](LICENSE). All data used is published under open
-licenses (CC0 / Open by Default since 2021).
+licenses, mostly CC0 (Open by Default since 2021); some datasets require
+attribution (CC BY, CC BY-SA).
 
 ## 👤 Author
 

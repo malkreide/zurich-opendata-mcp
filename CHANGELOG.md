@@ -35,6 +35,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `server.py`. Keine Tool-Beschreibung nennt die Zahl, und die Ausgabe der
   Suche weist die Herkunft schon heute unter «Autor» aus.
 
+- **`zurich_catalog_stats` behauptet nicht mehr, der ganze Katalog stehe unter
+  CC0.** Die Zeile «Lizenz: Creative Commons CC0» war fest eingetragen. Am
+  18.12.2026 standen 29 von 950 Datensätzen unter CC BY oder CC BY-SA, 12
+  davon von Dienststellen der Stadt, 11 von Zürich Tourismus. Für sie ist die
+  Quelle zu nennen, bei CC BY-SA zusätzlich unter derselben Lizenz
+  weiterzugeben. Ein Modell, das der Pauschalangabe folgte, konnte das
+  Gegenteil raten.
+
+  Jetzt fragt das Tool die Facette `license_id` ab und nennt jede Lizenz mit
+  ihrer Anzahl, dazu wie viele Datensätze nicht unter CC0 stehen und dass
+  `zurich_get_dataset` die Lizenz je Datensatz nennt. Liefert die Quelle die
+  Facette nicht, meldet es «Nicht ermittelt» und behauptet nichts. Die
+  Facette `tags` wird nicht mehr angefragt: Das Tool zeigte sie nie an,
+  seine Beschreibung versprach sie aber.
+
+  Belegt mit einer neuen **aufgezeichneten** Antwort auf genau die Anfrage
+  des Tools (`ckan_katalog_statistik.json`); `scripts/record_fixtures.py`
+  nimmt die Parameter dafür aus `tools/catalog.py`. Weil das Skript nur
+  gesamthaft aufzeichnet, sind die übrigen Katalog-Fixtures mit neu
+  aufgezeichnet (Stand 2026-12-18). Der Live-Test schlägt an, wenn die
+  Quelle die Facette nicht mehr liefert. Korrigiert auch in beiden READMEs
+  und `EXAMPLES.md`.
+
 ## [0.8.4] - 2026-12-17
 
 Patch für das Wasserwetter. Während die Stadt die Messreihen neu einspielt,
