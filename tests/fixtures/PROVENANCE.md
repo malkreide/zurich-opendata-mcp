@@ -143,10 +143,18 @@ diese Aufzeichnung angeht.
 - **Groesse:** 16090 B
 - **SHA-256:** `e2fe54a8120597c3dff85bdbf03b9c72090d7d54f97a33c014c7c4106cdc1233`
 
+## `ckan_fussgaenger_zeitstempel.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&fields=timestamp&sort=timestamp desc&limit=20`
+- **Aufgezeichnet:** 2026-12-20
+- **Auswahl:** vollstaendig, wie `zurich_pedestrian_traffic` fuer 2 Stunden fragt: 20 Zeilen, nur `timestamp`; `total` echt (183204); neueste Stunden: 2026-12-20T06:00:00Z, 2026-12-20T05:00:00Z
+- **Groesse:** 1755 B
+- **SHA-256:** `1e4efac82d9fe8d71170ba40fd152a91b63a27e0d0d70f9d34fc3744630f3645`
+
 ## `ckan_fussgaenger_messwerte.json`
 
-- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&sort=timestamp desc&limit=8`
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&filters={"timestamp": ["2026-12-20T06:00:00Z", "2026-12-20T05:00:00Z"]}&sort=timestamp desc, location_name&limit=20`
 - **Aufgezeichnet:** 2026-12-20
-- **Auswahl:** die neuesten 8 Zeilen, wie `zurich_pedestrian_traffic` fragt; `total` echt (183204); Standorte: Bahnhofstrasse (Mitte), Bahnhofstrasse (Nord), Bahnhofstrasse (Süd), Lintheschergasse
-- **Groesse:** 16227 B
-- **SHA-256:** `0284e7b05755b1aeb8e33554950bb064dcfe97905e82526b87dbfe668bbac468`
+- **Auswahl:** vollstaendig: alle Zeilen der 2 neuesten Stunden, wie `zurich_pedestrian_traffic` fragt; 8 Zeilen; Standorte: Bahnhofstrasse (Mitte), Bahnhofstrasse (Nord), Bahnhofstrasse (Süd), Lintheschergasse
+- **Groesse:** 16587 B
+- **SHA-256:** `6d0e90b6a92f0c2ed34dd34c0f0c5edb8214dbe5cd90c0fed51b9cb1dd376d5b`

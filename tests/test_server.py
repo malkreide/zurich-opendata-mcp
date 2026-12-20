@@ -6,6 +6,7 @@ Run all tests:           PYTHONPATH=src pytest tests/ -m live
 Run only non-live (CI):  PYTHONPATH=src pytest tests/ -m "not live"
 """
 
+import json
 import re
 
 import httpx
@@ -180,6 +181,15 @@ async def test_pedestrian_traffic():
     missing = sorted(place for place in places if place not in description)
     assert not missing, f"Standorte der Quelle, die die Beschreibung nicht nennt: {missing}"
     assert len(places) == 4, f"Die Beschreibung nennt vier Standorte, die Quelle führt {places}"
+    # `limit` zählt Stunden. Bis 0.8.5 zählte es Zeilen, und drei «Stunden»
+    # waren eine. Je Stunde kommt eine Zeile pro Standort.
+    payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(limit=3, format="json")))
+    assert payload["hint"] is None, payload["hint"]
+    assert payload["hours"] == 3, f"{payload['hours']} statt 3 Stunden"
+    assert payload["count"] == 3 * len(places), (
+        f"{payload['count']} Zeilen für 3 Stunden an {len(places)} Standorten: "
+        "fehlt der Quelle eine Stunde an einem Standort?"
+    )
 
 
 @pytest.mark.live
