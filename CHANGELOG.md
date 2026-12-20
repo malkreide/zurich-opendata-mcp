@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-20
+
+Patch für die Fussgängerfrequenzen. `zurich_pedestrian_traffic` lieferte
+weniger, als es versprach, und sagte zu wenig über das, was es lieferte.
+`limit` zählte Zeilen statt Stunden, die Vorgabe «24 Stundenwerte» ergab also
+sechs Stunden. Die Zeitpunkte sahen aus wie Zürcher Zeit, waren aber UTC. Das
+Tool nannte die Werte «stündlich aktualisiert», obwohl der neueste am
+20.12.2026 über sieben Stunden alt war. Es verschwieg auch, dass die Daten
+unter CC BY stehen, und kannte nur drei der vier Standorte.
+
+Jetzt zählt `limit` Stunden. Die Ausgabe weist die Zeitpunkte als UTC aus,
+nennt das Alter des neuesten Werts, die Zahl der ungeprüften Werte und die
+Lizenz samt Herausgeber. **Eine Vorgabe ändert sich:** `limit` steht auf 6
+Stunden statt 24. Ohne Argument kommen damit dieselben 24 Zeilen wie bisher.
+Wer `limit` ausdrücklich setzt, bekommt jetzt rund viermal so viele Zeilen:
+`limit=24` ergibt 24 Stunden, also 96 Zeilen statt 24. Name und Bereich
+(1 bis 168) bleiben. Die JSON-Ausgabe hat sieben neue Felder, entfernt wird
+keines.
+
+Gemessen auf dem Release-Stand: 537 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen. Die Unit-Suite läuft auch mit den neusten Versionen von `mcp`,
+`httpx` und `pydantic` durch, die eine freie Installation heute zieht. Das
+Wheel installiert sich frei aufgelöst in ein leeres venv und schliesst einen
+MCP-Handshake ab (26 Tools); seine Metadaten-Version 2.5 nimmt die
+Publish-Action an. Gegen die Quelle grün sind 29 von 32 Live-Tests, darunter
+die Fussgängerfrequenzen und beide UGZ-Driftalarme. Rot sind weiterhin die
+drei zu Geoportal und Gemeinderat: Aus der Cloud-Umgebung setzen beide Hosts
+die Verbindung nach rund 13 s zurück, bevor TLS zustande kommt (Issue #151).
+Ihr Code ist seit 0.8.3 unverändert.
+
 ### Fixed
 
 - **`zurich_pedestrian_traffic` weist die Zeitpunkte als UTC aus und nennt das
