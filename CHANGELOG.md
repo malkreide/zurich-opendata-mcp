@@ -21,6 +21,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   schon heute, dass die Quelle nicht antwortet, und die drei roten
   Live-Tests zeigen an, wann die Sperre fällt. Dann fällt auch der Hinweis.
 
+- **`zurich_catalog_stats` markiert Kategorien, die die Quelle nicht
+  öffentlich führt.** Die Facette `groups` zählt jede Kategorie, an der ein
+  öffentlicher Datensatz hängt, auch eine, die in der Kategorienliste der
+  Quelle fehlt. Am 20.12.2026 waren das `bevoelkerung` (3 Datensätze, darunter
+  `ssd_schulferien`) und `mobilitaet` (1). Sie standen als zweites
+  «Bevölkerung» und zweites «Mobilität» in der Übersicht, und `group_show`
+  verweigert sie mit HTTP 403. Das Tool fragt dafür zusätzlich `group_list`
+  ab, mit ausdrücklichem `limit`. Es markiert solche Zeilen mit «nicht
+  öffentlich geführt» und nennt als nächsten Schritt die Suche
+  `query="groups:<Kennung>"`, die ihre Datensätze findet. Scheitert die
+  Abfrage, steht die Übersicht trotzdem; sie sagt dann, dass die Prüfung
+  nicht möglich war, statt alle Kategorien stillschweigend als öffentlich
+  auszugeben.
+
+  Belegt mit einer neuen **aufgezeichneten** Antwort auf genau diese Abfrage
+  (`ckan_group_list_namen.json`, 21 Kennungen); `scripts/record_fixtures.py`
+  nimmt die Parameter dafür aus `tools/catalog.py`. Der Live-Test schlägt an,
+  wenn eine Kategorie aus der Liste als nicht öffentlich markiert wird oder
+  die Prüfung nicht lief.
+
 ### Fixed
 
 - **Die Zahl der Katalog-Datensätze stimmt wieder: rund 950, davon rund 250

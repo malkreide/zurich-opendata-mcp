@@ -58,6 +58,12 @@ CATALOG_STATS_PARAMS: dict[str, str | int] = {
     "facet.limit": "-1",
 }
 
+# Die Kategorienliste, gegen die `zurich_catalog_stats` die Facette `groups`
+# prüft: nur die Kennungen. `limit` geht ausdrücklich hinaus; CKAN begrenzt
+# die Liste auf ein konfiguriertes Maximum, Vorgabe 1000. Am 20.12.2026
+# führte sie 21 Kategorien.
+PUBLIC_GROUPS_PARAMS: dict[str, str | int] = {"limit": 1000}
+
 # CKANs Kennung für CC0 in der Facette `license_id`.
 _CC0 = "cc-zero"
 
@@ -88,6 +94,56 @@ def _facet_line(item: dict) -> str:
     name = item.get("name", "?")
     label = item.get("display_name") or name
     return f"- **{label}** (`{name}`): {item.get('count', 0)}"
+
+
+async def _public_group_names() -> set[str] | None:
+    """Kennungen der Kategorien, die die Quelle in ihrer Kategorienliste führt.
+
+    ``None``, wenn die Liste nicht zu bekommen war: Die Prüfung ergänzt die
+    Übersicht und darf sie nicht verhindern.
+    """
+    try:
+        names = await ckan_request("group_list", dict(PUBLIC_GROUPS_PARAMS))
+    except Exception:
+        return None
+    if not isinstance(names, list):
+        return None
+    return {name for name in names if isinstance(name, str)}
+
+
+async def _category_lines(groups: list[dict]) -> list[str]:
+    """Abschnitt «Kategorien»: alle aus der Facette, nicht öffentlich geführte markiert.
+
+    Die Facette zählt jede Kategorie, an der ein öffentlicher Datensatz hängt,
+    auch eine, die die Quelle nicht in ihrer Kategorienliste führt. Gemessen am
+    20.12.2026: `bevoelkerung` (3 Datensätze) und `mobilitaet` (1) fehlen in
+    `group_list`, und `group_show` verweigert sie mit HTTP 403. Ohne Markierung
+    stehen sie als zweites «Bevölkerung» und zweites «Mobilität» in der Liste.
+    """
+    public = await _public_group_names()
+    lines = ["\n### Kategorien"]
+    hidden: list[str] = []
+    for item in groups:
+        line = _facet_line(item)
+        name = item.get("name", "?")
+        if public is not None and name not in public:
+            hidden.append(name)
+            line += " – nicht öffentlich geführt"
+        lines.append(line)
+    if public is None:
+        lines.append(
+            "\nOb die Quelle jede dieser Kategorien öffentlich führt, liess sich nicht "
+            "prüfen: Ihre Kategorienliste war nicht abrufbar."
+        )
+    elif hidden:
+        listed = ", ".join(f"`{name}`" for name in hidden)
+        lines.append(
+            f"\nNicht öffentlich geführt: {listed}. Die Quelle zählt Datensätze in "
+            "diesen Kategorien, nennt sie aber nicht in ihrer Kategorienliste. Die "
+            "Datensätze darin sind auffindbar: `zurich_search_datasets` mit "
+            f'`query="groups:{hidden[0]}"`.'
+        )
+    return lines
 
 
 def _licence_lines(facets: dict, total: int) -> list[str]:
@@ -581,8 +637,9 @@ async def zurich_catalog_stats() -> str:
 
     Zeigt die Gesamtzahl der Datensätze, wie viele unter welcher Lizenz
     stehen, alle Kategorien mit ihrer Kennung und Anzahl Datensätze sowie die
-    häufigsten Formate. Die Lizenz gilt je Datensatz: Nicht alle stehen unter
-    CC0.
+    häufigsten Formate. Kategorien, die die Quelle zählt, aber nicht in ihrer
+    Kategorienliste führt, sind als «nicht öffentlich geführt» markiert. Die
+    Lizenz gilt je Datensatz: Nicht alle stehen unter CC0.
 
     Returns:
         Statistik-Übersicht des Katalogs
@@ -601,8 +658,7 @@ async def zurich_catalog_stats() -> str:
 
         groups = _facet_items(facets, "groups")
         if groups is not None:
-            lines.append("\n### Kategorien")
-            lines.extend(_facet_line(item) for item in groups)
+            lines.extend(await _category_lines(groups))
 
         fmts = _facet_items(facets, "res_format")
         if fmts is not None:
