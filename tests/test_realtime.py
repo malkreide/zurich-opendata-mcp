@@ -894,7 +894,8 @@ async def test_pedestrian_limit_counts_hours_not_rows():
     assert json.loads(second["filters"]) == {"timestamp": newest}
     assert second["sort"] == "timestamp desc, location_name"
     for record in recorded:
-        row = f"| {record['timestamp'][:16]} | {record['location_name']} | "
+        utc = record["timestamp"][:16].replace("T", " ")
+        row = f"| {utc} | {record['location_name']} | "
         assert row in result, f"Zeile fehlt: {row}"
     assert f"*{_RECORDED_HOURS} Stunden, {len(recorded)} Messwerte; " in result
     assert "**Hinweis**" not in result
@@ -977,6 +978,103 @@ async def test_pedestrian_says_when_rows_are_cut():
     shown = PEDESTRIAN_ROWS_PER_HOUR_MAX
     assert f"**Hinweis**: Gekürzt: {shown} von {len(rows)} Zeilen dieser Stunden." in result
     assert "Nur " not in result
+
+
+# Bis 0.8.5 zeigte die Tabelle «2026-12-20T06:00» ohne das `Z` der Quelle, und
+# der Kopf behauptete «stündlich aktualisiert». Gemessen am 20.12.2026: Die
+# Zeitpunkte sind UTC, um 13:40 UTC war der neueste Wert 7 h 40 Min. alt, und
+# die neuesten 32 Zeilen führt die Quelle als ungeprüft.
+
+
+def _recorded_newest() -> str:
+    newest = max(r["timestamp"] for r in fixture_json("ckan_fussgaenger_messwerte")["records"])
+    assert newest.endswith("Z"), "Vorbedingung: Die Aufzeichnung trägt die Zeitzone"
+    return newest
+
+
+@respx.mock
+async def test_pedestrian_states_utc_and_age(monkeypatch):
+    newest = _recorded_newest()
+    moment = datetime.strptime(newest, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    monkeypatch.setattr(realtime, "_utcnow", lambda: moment + timedelta(hours=7, minutes=40))
+    _pedestrian_source()
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
+
+    utc = newest[:16].replace("T", " ")
+    assert "stündlich aktualisiert" not in result
+    assert "*hystreet.com Laserscanner – Zeitpunkte in UTC, nicht live*" in result
+    assert f"**Stand:** neuester Messwert vor 7 h 40 Min. ({utc} UTC)." in result
+    assert "| Zeitpunkt (UTC) | Standort |" in result
+    assert f"| {utc} | " in result
+    assert payload["newest_utc"] == newest
+    assert payload["age_minutes"] == 7 * 60 + 40
+
+
+@pytest.mark.parametrize(
+    "change",
+    [lambda ts: ts.removesuffix("Z"), lambda ts: f"Stunde {ts[11:13]}"],
+    ids=["ohne-zeitzone", "unlesbar"],
+)
+@respx.mock
+async def test_pedestrian_without_timezone_claims_no_utc(change):
+    # Erfunden, nicht gemessen: dieselben Zeilen ohne lesbare Zeitzone. «UTC»
+    # wäre dann eine Annahme.
+    rows = [
+        {**r, "timestamp": change(r["timestamp"])}
+        for r in fixture_json("ckan_fussgaenger_messwerte")["records"]
+    ]
+    _pedestrian_source(stamps=[{"timestamp": r["timestamp"]} for r in rows], rows=rows)
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
+
+    newest = change(_recorded_newest())
+    assert "**Stand:** Alter des neuesten Messwerts unbekannt" in result
+    assert f"| {newest} (Zeitzone unbekannt) | " in result
+    assert " UTC)." not in result
+    assert payload["newest_utc"] is None
+    assert payload["age_minutes"] is None
+
+
+@pytest.mark.parametrize(
+    "checked_hours", [0, 1, _RECORDED_HOURS], ids=["aufgezeichnet", "teils-geprueft", "geprueft"]
+)
+@respx.mock
+async def test_pedestrian_counts_unverified_rows(checked_hours):
+    rows = fixture_json("ckan_fussgaenger_messwerte")["records"]
+    assert all(r["unverified"] == "True" for r in rows), "Vorbedingung: alles ungeprüft"
+    checked = set(sorted({r["timestamp"] for r in rows})[:checked_hours])
+    rows = [{**r, "unverified": "False"} if r["timestamp"] in checked else r for r in rows]
+    _pedestrian_source(rows=rows)
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
+
+    expected = sum(r["unverified"] == "True" for r in rows)
+    line = (
+        f"*Vorläufig: {expected} der {len(rows)} Messwerte führt die Quelle "
+        "als ungeprüft (`unverified`).*"
+    )
+    if expected:
+        assert line in result
+    else:
+        assert "Vorläufig" not in result
+    assert payload["unverified"] == expected
+
+
+def test_pedestrian_description_says_utc_and_not_live():
+    description = " ".join((zurich_pedestrian_traffic.__doc__ or "").split())
+    assert "Die Zeitpunkte sind in UTC; Zürich ist UTC+1, in der Sommerzeit UTC+2." in description
+    assert "Die Werte sind nicht live" in description
+    assert "dieses Alter mitnennen" in description
 
 
 @respx.mock

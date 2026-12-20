@@ -393,6 +393,11 @@ def _age_minutes(record: dict) -> int | None:
         return None
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=UTC)
+    return _minutes_since(ts)
+
+
+def _minutes_since(ts: datetime) -> int:
+    """Minutes from a timezone-aware moment until now, never negative."""
     return max(0, int((_utcnow() - ts).total_seconds() // 60))
 
 
@@ -620,6 +625,26 @@ def _pedestrian_shortfall(
     return " ".join(notes) or None
 
 
+def _aware_utc(value: object) -> datetime | None:
+    """Der Zeitpunkt in UTC, aber nur, wenn die Quelle ihn mit Zeitzone liefert.
+
+    Die Passantenfrequenzen tragen `Z` (20.12.2026: `2026-12-20T06:00:00Z`).
+    Bis 0.8.5 schnitt die Ausgabe es ab, und «06:00» las sich wie Zürcher
+    Zeit. Ohne Zeitzone wäre «UTC» eine Annahme; dann gibt es keine Angabe.
+    """
+    try:
+        ts = datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return ts.astimezone(UTC) if ts.tzinfo is not None else None
+
+
+def _utc_cell(value: object) -> str:
+    """Tabellenzelle «2026-12-20 06:00» in einer Spalte, die UTC ausweist."""
+    ts = _aware_utc(value)
+    return ts.strftime("%Y-%m-%d %H:%M") if ts else f"{md_cell(str(value))} (Zeitzone unbekannt)"
+
+
 class PedestrianInput(BaseModel):
     """Input für Passantenfrequenzen."""
 
@@ -658,14 +683,21 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
     Lintheschergasse. Misst die Anzahl Fussgänger:innen pro Stunde inkl.
     Richtung und Wetter.
 
+    Die Zeitpunkte sind in UTC; Zürich ist UTC+1, in der Sommerzeit UTC+2.
+    Die Werte sind nicht live: Der Katalog der Stadt gibt «stündlich» an, am
+    20.12.2026 war der neueste Wert aber über sieben Stunden alt. Die Ausgabe
+    nennt das Alter des neuesten Werts; bei Fragen nach dem aktuellen Betrieb
+    dieses Alter mitnennen. Die neuesten Werte führt die Quelle als ungeprüft
+    (`unverified`), die Ausgabe zählt sie.
+
     Die Daten stehen unter CC BY, nicht unter CC0: Wer sie weitergibt oder
     veröffentlicht, muss die Quelle nennen. Die Antwort nennt Lizenz und
     Herausgeber, wie die Quelle sie führt.
 
     Returns:
         Die neuesten `limit` Stunden, je Stunde eine Zeile pro Standort
-        (neueste zuerst). Kommen weniger Stunden als verlangt, sagt die
-        Antwort es und warum.
+        (neueste zuerst), samt Alter des neuesten Werts. Kommen weniger
+        Stunden als verlangt, sagt die Antwort es und warum.
     """
     try:
         stamp_params = _pedestrian_stamp_params(params.limit)
@@ -693,6 +725,9 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
             shown=len(records),
             total=int(result.get("total") or 0),
         )
+        newest = _aware_utc(records[0].get("timestamp"))
+        age = _minutes_since(newest) if newest else None
+        unverified = sum(1 for r in records if str(r.get("unverified")) == "True")
 
         if params.format == "json":
             return _json_out(
@@ -700,6 +735,9 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
                     "total": stamp_result.get("total", 0),
                     "hours": hours,
                     "count": len(records),
+                    "newest_utc": newest.strftime("%Y-%m-%dT%H:%M:%SZ") if newest else None,
+                    "age_minutes": age,
+                    "unverified": unverified,
                     "hint": shortfall,
                     "records": _strip_ids(records),
                     "dataset": PEDESTRIAN_DATASET_SLUG,
@@ -708,13 +746,23 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
             )
 
         lines = ["## 🚶 Passantenfrequenzen Bahnhofstrasse und Lintheschergasse, Zürich\n"]
-        lines.append("*hystreet.com Sensoren – stündlich aktualisiert*\n")
+        lines.append("*hystreet.com Laserscanner – Zeitpunkte in UTC, nicht live*\n")
+        if newest is None or age is None:
+            lines.append(
+                "**Stand:** Alter des neuesten Messwerts unbekannt: Die Quelle liefert "
+                "seinen Zeitpunkt ohne lesbare Zeitzone.\n"
+            )
+        else:
+            lines.append(
+                f"**Stand:** neuester Messwert vor {_format_age(age)} "
+                f"({newest:%Y-%m-%d %H:%M} UTC). "
+                "Bei Fragen nach dem aktuellen Betrieb dieses Alter mitnennen.\n"
+            )
 
-        # Show compact table
-        lines.append("| Zeitpunkt | Standort | Passanten | Temp. | Wetter |")
+        lines.append("| Zeitpunkt (UTC) | Standort | Passanten | Temp. | Wetter |")
         lines.append("| --- | --- | ---: | ---: | --- |")
         for r in records:
-            ts = md_cell(str(r.get("timestamp", "?"))[:16])
+            ts = _utc_cell(r.get("timestamp", "?"))
             loc = md_cell(r.get("location_name", "?"))
             count = r.get("pedestrians_count", "?")
             temp = r.get("temperature", "?")
@@ -726,6 +774,11 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
             f"*{hours} Stunden, {len(records)} Messwerte; "
             f"{stamp_result.get('total', '?')} Messwerte total*"
         )
+        if unverified:
+            lines.append(
+                f"*Vorläufig: {unverified} der {len(records)} Messwerte führt die Quelle "
+                "als ungeprüft (`unverified`).*"
+            )
         if shortfall:
             lines.append(f"**Hinweis**: {shortfall}")
         lines.append(f"*Daten: data.stadt-zuerich.ch, Datensatz `{PEDESTRIAN_DATASET_SLUG}`*\n")

@@ -35,7 +35,7 @@ An MCP (Model Context Protocol) server providing AI-powered access to **Open Dat
 - **`zurich_water_weather`** – 🌊 Lake Zurich data (water temperature, level, wind) in 10-min steps; the city publishes them in batches, so the output states the age of the newest value
 
 ### Real-Time Mobility Data
-- **`zurich_pedestrian_traffic`** – 🚶 Pedestrian counts on Bahnhofstrasse and Lintheschergasse (4 locations, hourly; licence CC BY, credit the source)
+- **`zurich_pedestrian_traffic`** – 🚶 Pedestrian counts on Bahnhofstrasse and Lintheschergasse (4 locations, hourly values in UTC, not live; licence CC BY, credit the source)
 - **`zurich_vbz_passengers`** – 🚊 VBZ public transit ridership (800,000+ records, all lines/stops)
 - **`zurich_parking_live`** – 🅿️ Real-time occupancy of 36 parking garages (ParkenDD)
 
