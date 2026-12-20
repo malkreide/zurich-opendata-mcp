@@ -190,6 +190,10 @@ async def test_pedestrian_traffic():
         f"{payload['count']} Zeilen für 3 Stunden an {len(places)} Standorten: "
         "fehlt der Quelle eine Stunde an einem Standort?"
     )
+    # Drift-Alarm: Die Ausgabe weist UTC nur aus, weil die Quelle die Zeitpunkte
+    # mit `Z` liefert. Fehlt es, liest die Stand-Zeile «unbekannt».
+    assert "**Stand:** neuester Messwert vor " in result
+    assert payload["age_minutes"] is not None, "Zeitpunkte ohne Zeitzone?"
 
 
 @pytest.mark.live

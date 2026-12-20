@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`zurich_pedestrian_traffic` weist die Zeitpunkte als UTC aus und nennt das
+  Alter des neuesten Werts.** Die Quelle liefert die Zeitpunkte in UTC
+  (`2026-12-20T06:00:00Z`). Die Tabelle schnitt das `Z` ab und zeigte
+  «2026-12-20T06:00», was sich wie Zürcher Zeit las, eine Stunde daneben,
+  im Sommer zwei. Dazu stand im Kopf «stündlich aktualisiert». Der Katalog
+  der Stadt gibt zwar `stuendlich` an, gemessen am 20.12.2026 war der
+  neueste Wert aber von 06:00 UTC, zuletzt aktualisiert um 06:53 UTC. Um
+  11:03, 11:24 und 13:40 UTC war er immer noch der neueste, zuletzt 7 h
+  40 Min. alt. Ein Modell, das nach dem aktuellen Betrieb gefragt wurde,
+  konnte also Werte von heute früh als aktuell ausgeben.
+
+  Jetzt steht in der Spalte «Zeitpunkt (UTC)» die Zeit als «2026-12-20
+  06:00». Darüber steht eine Zeile **Stand** mit dem Alter des neuesten
+  Werts und der Bitte, es bei Fragen nach dem aktuellen Betrieb
+  mitzunennen, wie beim Wasserwetter. Der Kopf sagt «Zeitpunkte in UTC,
+  nicht live». Die Beschreibung nennt den Abstand Zürichs zu UTC. Liefert
+  die Quelle einen Zeitpunkt ohne lesbare Zeitzone, behauptet das Tool
+  kein UTC: Die Zelle trägt dann «(Zeitzone unbekannt)», und die Stand-Zeile
+  sagt, dass das Alter unbekannt ist. Die Umrechnung in Zürcher Zeit ist
+  bewusst nicht enthalten. Sie bräuchte unter Windows das Paket `tzdata`,
+  das keine Abhängigkeit ist.
+
+  Neu gezählt werden ungeprüfte Werte. Die neuesten 32 Zeilen, ab 19.12.,
+  23:00 UTC, führt die Quelle als `unverified`, alle älteren als geprüft.
+  Die Ausgabe sagt, wie viele der gezeigten es sind. Die JSON-Ausgabe hat
+  drei neue Felder: `newest_utc`, `age_minutes` und `unverified`.
+
+  Belegt mit den Aufzeichnungen vom 20.12.2026, die die Zeitzone und
+  `unverified` tragen. Der Live-Test schlägt an, wenn die Quelle die
+  Zeitzone nicht mehr liefert.
+
 - **`zurich_pedestrian_traffic`: `limit` zählt Stunden, wie beschrieben,
   nicht Zeilen.** Das Feld hiess «Anzahl Stundenwerte (max. 168)», ging aber
   unverändert an die Quelle, und dort zählt `limit` Zeilen. Je Stunde gibt es
