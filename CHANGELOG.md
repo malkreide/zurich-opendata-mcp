@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-20
+
+Patch für die Katalogübersicht. `zurich_catalog_stats` behauptete, der ganze
+Katalog stehe unter CC0, und zeigte nur 15 von 21 Kategorien. Es fehlte unter
+anderem Bildung. Jetzt liest das Tool die Lizenzen aus der Quelle: 29 von 950
+Datensätzen stehen unter CC BY oder CC BY-SA, für sie ist die Quelle zu
+nennen. Es zeigt alle Kategorien mit ihrer Kennung und markiert die zwei, die
+die Quelle zählt, aber nicht öffentlich führt. Dafür stellt es eine zweite
+Anfrage. Keine Signatur eines Tools ändert sich. Die Textausgabe von
+`zurich_catalog_stats` hat einen neuen Abschnitt «Lizenzen», und die
+Kategorienzeilen tragen jetzt die Kennung. Dazu kommen zwei
+Doku-Korrekturen: die Zahl der Datensätze und ein Hinweis, was aus
+Nordamerika nicht erreichbar ist.
+
+Gemessen auf dem Release-Stand: 516 Tests bei 100 % Coverage, `mypy` ohne
+Ausnahmen. Das Wheel installiert sich frei aufgelöst in ein leeres venv und
+schliesst einen MCP-Handshake ab (26 Tools); seine Metadaten-Version 2.5
+nimmt die Publish-Action an. Gegen die Quelle grün sind 29 von 32 Live-Tests,
+darunter die Katalogstatistik und beide UGZ-Driftalarme. Rot sind weiterhin
+die drei zu Geoportal und Gemeinderat: Aus der Cloud-Umgebung setzen beide
+Hosts die Verbindung nach rund 13 s zurück, bevor TLS zustande kommt (Issue
+#151). Ihr Code ist seit 0.8.3 unverändert.
+
 ### Changed
 
 - **Beide READMEs nennen, was aus Nordamerika nicht erreichbar ist** (#151).
