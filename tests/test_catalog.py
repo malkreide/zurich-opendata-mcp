@@ -33,10 +33,16 @@ from zurich_opendata_mcp.tools.catalog import (
 
 _SEARCH = f"{CKAN_API_URL}/package_search"
 _DATASTORE = f"{CKAN_API_URL}/datastore_search"
+_GROUP_LIST = f"{CKAN_API_URL}/group_list"
 
 
 def _ckan(result) -> httpx.Response:
     return httpx.Response(200, json={"success": True, "result": result})
+
+
+def _listed_groups(names: list[str]) -> respx.Route:
+    """Die Kategorienliste der Quelle, gegen die `zurich_catalog_stats` prüft."""
+    return respx.get(_GROUP_LIST).mock(return_value=_ckan(names))
 
 
 # ─── list_categories ─────────────────────────────────────────────────────────
@@ -123,13 +129,16 @@ async def test_catalog_stats():
             }
         )
     )
+    _listed_groups(["bildung"])
 
     result = await zurich_catalog_stats()
 
     assert "## Open Data Katalog – Stadt Zürich" in result
     assert "**Gesamtzahl Datensätze**: 900" in result
-    assert "- **Bildung** (`bildung`): 42" in result
+    assert "- **Bildung** (`bildung`): 42\n" in result
     assert "**CSV**: 500" in result
+    assert "nicht öffentlich" not in result
+    assert "nicht prüfen" not in result
 
 
 # Bis 0.8.4 behauptete das Tool pauschal «CC0» für den ganzen Katalog. Die
@@ -141,6 +150,7 @@ async def test_catalog_stats():
 async def test_catalog_stats_names_every_licence_the_source_reports():
     recorded = fixture_json("ckan_katalog_statistik")
     route = respx.get(_SEARCH).mock(return_value=_ckan(recorded))
+    _listed_groups(fixture_json("ckan_group_list_namen"))
 
     result = await zurich_catalog_stats()
 
@@ -198,6 +208,7 @@ async def test_catalog_stats_without_licence_facet_claims_no_licence():
             }
         )
     )
+    _listed_groups(["bildung"])
 
     result = await zurich_catalog_stats()
 
@@ -231,6 +242,7 @@ def _stats_source(request: httpx.Request) -> httpx.Response:
 @respx.mock
 async def test_catalog_stats_lists_every_category_the_source_has():
     respx.get(_SEARCH).mock(side_effect=_stats_source)
+    _listed_groups(fixture_json("ckan_group_list_namen"))
     full = fixture_json("ckan_katalog_statistik")["search_facets"]["groups"]["items"]
     capped = fixture_json("ckan_katalog_statistik_limit15")["search_facets"]["groups"]["items"]
     assert len(capped) < len(full), "Vorbedingung: Die Grenze von 0.8.4 schnitt Kategorien ab"
@@ -241,6 +253,68 @@ async def test_catalog_stats_lists_every_category_the_source_has():
     # zweimal, unter verschiedenen Kennungen und mit verschiedenen Zahlen.
     for item in full:
         assert f"- **{item['display_name']}** (`{item['name']}`): {item['count']}" in result
+
+
+# Die Facette zählt auch Kategorien, die die Quelle nicht in ihrer
+# Kategorienliste führt. Aufgezeichnet am 20.12.2026: `bevoelkerung` und
+# `mobilitaet`, je ein zweites «Bevölkerung» und «Mobilität» neben den
+# öffentlichen `bevolkerung` und `mobilitat`.
+_HIDDEN = " – nicht öffentlich geführt"
+
+
+@respx.mock
+async def test_catalog_stats_marks_categories_the_source_does_not_list():
+    recorded = fixture_json("ckan_katalog_statistik")
+    listed = fixture_json("ckan_group_list_namen")
+    respx.get(_SEARCH).mock(return_value=_ckan(recorded))
+    route = _listed_groups(listed)
+    items = recorded["search_facets"]["groups"]["items"]
+    hidden = [i for i in items if i["name"] not in listed]
+    assert hidden, "Vorbedingung: Die Aufzeichnung zählt Kategorien ausserhalb der Liste"
+
+    result = await zurich_catalog_stats()
+
+    assert "limit" in route.calls.last.request.url.params
+    for item in items:
+        line = f"- **{item['display_name']}** (`{item['name']}`): {item['count']}"
+        if item in hidden:
+            assert f"{line}{_HIDDEN}\n" in result
+        else:
+            assert f"{line}\n" in result
+    note = next(line for line in result.splitlines() if line.startswith("Nicht öffentlich"))
+    named = note.split(".")[0].removeprefix("Nicht öffentlich geführt: ")
+    assert set(named.split(", ")) == {f"`{i['name']}`" for i in hidden}
+    example = note.split('`query="groups:')[1].split('"')[0]
+    assert example in {i["name"] for i in hidden}
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(500), _ckan({"bildung": 5})],
+    ids=["http-500", "keine-liste"],
+)
+@respx.mock
+async def test_catalog_stats_says_when_it_could_not_check_the_category_list(answer):
+    respx.get(_SEARCH).mock(
+        return_value=_ckan(
+            {
+                "count": 5,
+                "search_facets": {
+                    "groups": {
+                        "items": [{"name": "bildung", "display_name": "Bildung", "count": 5}]
+                    }
+                },
+            }
+        )
+    )
+    respx.get(_GROUP_LIST).mock(return_value=answer)
+
+    result = await zurich_catalog_stats()
+
+    assert "**Gesamtzahl Datensätze**: 5" in result
+    assert "- **Bildung** (`bildung`): 5\n" in result
+    assert "nicht öffentlich geführt" not in result
+    assert "liess sich nicht prüfen" in result
 
 
 # ─── find_school_data ────────────────────────────────────────────────────────
@@ -416,6 +490,7 @@ async def test_catalog_stats_facets_as_lists():
             }
         )
     )
+    _listed_groups(["bildung"])
 
     result = await zurich_catalog_stats()
 

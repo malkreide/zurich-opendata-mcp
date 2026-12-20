@@ -126,3 +126,11 @@ diese Aufzeichnung angeht.
 - **Auswahl:** wie 0.8.4 fragte, facet.limit=15; 15 von 21 Kategorien
 - **Groesse:** 4839 B
 - **SHA-256:** `9d1c09fc20d5f861ee6f3006d5187e233e3df1f8e557cfc9eab099e7ed068c8b`
+
+## `ckan_group_list_namen.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/group_list?limit=1000`
+- **Aufgezeichnet:** 2026-12-20
+- **Auswahl:** vollstaendig, wie `zurich_catalog_stats` prueft; 21 Kennungen. In der Facette, aber nicht in dieser Liste: bevoelkerung, mobilitaet
+- **Groesse:** 328 B
+- **SHA-256:** `fb86efb7baf0eaa76bd4860a3752cbc4e8c5569db2c50672c18777e94eeb2c12`

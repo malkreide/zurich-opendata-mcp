@@ -16,7 +16,8 @@ Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
 ungueltige Anfragen neben ihrer korrigierten Form, wofuer CKAN «nicht
 gefunden» meldet, die Schreibweise der Namen und IDs im ganzen Katalog und
 zuletzt die Katalogstatistik mit der Verteilung der Lizenzen, einmal
-vollstaendig und einmal so, wie 0.8.4 sie mit `facet.limit=15` stellte. Die Auswahlregel
+vollstaendig und einmal so, wie 0.8.4 sie mit `facet.limit=15` stellte, und
+die Kategorienliste, gegen die sie die Kategorien prueft. Die Auswahlregel
 je Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -44,7 +45,7 @@ from pathlib import Path
 import httpx
 
 from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, STRB_RESOURCE_ID
-from zurich_opendata_mcp.tools.catalog import CATALOG_STATS_PARAMS
+from zurich_opendata_mcp.tools.catalog import CATALOG_STATS_PARAMS, PUBLIC_GROUPS_PARAMS
 from zurich_opendata_mcp.tools.strb import _strb_sql, _strb_where_clause
 
 # Der Import von tools/strb.py legt den MCP-Server an, und der meldet jede
@@ -677,6 +678,26 @@ def record() -> int:
             f"{CKAN}/package_search?" + "&".join(f"{k}={v}" for k, v in params_084.items()),
             f"wie 0.8.4 fragte, facet.limit={STATS_FACET_LIMIT_084}; "
             f"{facet_size(stats_084, 'groups')} von {facet_size(stats, 'groups')} Kategorien",
+        )
+
+        # 15) Die Kategorienliste, gegen die `zurich_catalog_stats` die Facette
+        #     prueft: nur die Kennungen, mit denselben Parametern. Die Facette
+        #     zaehlt auch Kategorien, die hier fehlen.
+        r = c.get(f"{CKAN}/group_list", params={**PUBLIC_GROUPS_PARAMS})
+        r.raise_for_status()
+        public = unwrap(r)
+        if not isinstance(public, list) or not all(isinstance(n, str) for n in public):
+            raise SystemExit("group_list: keine Liste von Kennungen — Antwortform geaendert?")
+        in_facet = {
+            i["name"] for i in (stats.get("search_facets") or {}).get("groups", {}).get("items", [])
+        }
+        not_listed = sorted(in_facet - set(public))
+        write(
+            "ckan_group_list_namen.json",
+            public,
+            f"{CKAN}/group_list?" + "&".join(f"{k}={v}" for k, v in PUBLIC_GROUPS_PARAMS.items()),
+            f"vollstaendig, wie `zurich_catalog_stats` prueft; {len(public)} Kennungen. "
+            f"In der Facette, aber nicht in dieser Liste: {', '.join(not_listed) or 'keine'}",
         )
 
     _write_provenance(recorded_at, entries)

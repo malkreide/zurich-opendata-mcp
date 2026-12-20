@@ -253,6 +253,16 @@ async def test_catalog_stats():
     assert filled, "Vorbedingung: Die Quelle führt Kategorien mit Datensätzen"
     missing = [name for name in filled if f"(`{name}`)" not in result]
     assert not missing, f"In der Übersicht fehlen Kategorien der Quelle: {missing}"
+    # Die Prüfung gegen die Kategorienliste lief, und keine Kategorie aus der
+    # Liste ist als nicht öffentlich markiert.
+    assert "liess sich nicht prüfen" not in result
+    wrongly = [
+        line
+        for line in result.splitlines()
+        if line.endswith("nicht öffentlich geführt")
+        and any(f"(`{name}`)" in line for name in filled)
+    ]
+    assert not wrongly, f"Öffentliche Kategorien als nicht öffentlich markiert: {wrongly}"
 
 
 @pytest.mark.live
