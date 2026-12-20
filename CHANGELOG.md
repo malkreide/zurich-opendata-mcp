@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`zurich_pedestrian_traffic` nennt die Lizenz der Daten: CC BY, nicht
+  CC0.** Unter den Messwerten stand bisher nur «Daten: data.stadt-zuerich.ch».
+  Der Datensatz `hystreet_fussgaengerfrequenzen` ist der einzige der fest
+  verdrahteten Echtzeit-Datensätze, der nicht unter CC0 steht. Gemessen am
+  20.12.2026: `cc-by`, Herausgeber «Stadtentwicklung, Präsidialdepartement».
+  Meteo, Luft, Wasser, VBZ und STRB stehen unter `cc-zero`. Wer die Zahlen
+  weitergibt oder veröffentlicht, muss also die Quelle nennen. Ein Modell
+  konnte das aus der Antwort nicht erfahren.
+
+  Jetzt fragt das Tool neben den Messwerten auch `package_show` ab, beides
+  gleichzeitig. Es nennt Lizenz, Herausgeber und den Link zum Datensatz, bei
+  CC BY mit dem Satz, dass die Quelle zu nennen ist. Bei jeder anderen Lizenz
+  ausser CC0 steht ein Prüfhinweis. Die JSON-Ausgabe hat dafür zwei neue
+  Felder, `dataset` und `license`. Liefert die Quelle keine Lizenz, kommen die
+  Messwerte trotzdem. Die Antwort sagt dann «nicht ermittelt», warnt davor,
+  auf CC0 zu schliessen, und nennt `zurich_get_dataset` als nächsten Schritt;
+  `license` ist dann `null`.
+
+- **`zurich_pedestrian_traffic` beschreibt vier Standorte, nicht drei.** Die
+  Beschreibung nannte «3 Standorte (Nord, Mitte, Süd)», Titel und READMEs nur
+  die Bahnhofstrasse. Die Quelle misst seit dem 13.03.2024 auch an der
+  Lintheschergasse; am 20.12.2026 führte der Datastore vier Standorte mit je
+  45 801 Messwerten. In der Ausgabe stand die Lintheschergasse schon immer.
+  Nur die Beschreibung kannte sie nicht, und ein Modell wählt das Tool danach
+  aus und deutet danach die Antwort. Die Beschreibung des Datensatzes selbst
+  spricht noch von «drei Messgebieten» und zählt dann vier auf.
+
+  Belegt mit zwei neuen **aufgezeichneten** Antworten
+  (`ckan_fussgaenger_datensatz.json`, `ckan_fussgaenger_messwerte.json`,
+  Stand 2026-12-20). `scripts/record_fixtures.py` nimmt Datensatz und
+  Ressource aus `config.py`. Der Live-Test schlägt an, wenn die Quelle keine
+  Lizenz mehr liefert oder diese nicht mehr `cc-by` ist. Er schlägt auch an,
+  wenn ein Standort auftaucht, den die Beschreibung nicht nennt. Korrigiert
+  auch in beiden READMEs.
+
 ## [0.8.5] - 2026-12-20
 
 Patch für die Katalogübersicht. `zurich_catalog_stats` behauptete, der ganze

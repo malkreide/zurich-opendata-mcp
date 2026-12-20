@@ -20,9 +20,11 @@ from zurich_opendata_mcp.config import (
     AIR_QUALITY_DATASET_SLUG,
     AIR_QUALITY_RESOURCE_ID,
     CKAN_API_URL,
+    CKAN_BASE_URL,
     METEO_DATASET_SLUG,
     METEO_RESOURCE_ID,
     PARKENDD_URL,
+    PEDESTRIAN_DATASET_SLUG,
     VBZ_HALTESTELLEN_ID,
     WATER_MYTHENQUAI_ID,
     WATER_RELOAD_RETRIES,
@@ -46,6 +48,7 @@ from zurich_opendata_mcp.tools.realtime import (
 )
 
 _DATASTORE = f"{CKAN_API_URL}/datastore_search"
+_PACKAGE_SHOW = f"{CKAN_API_URL}/package_show"
 
 
 def _ckan(result: dict) -> httpx.Response:
@@ -282,6 +285,8 @@ async def test_pedestrian_traffic_table():
             }
         )
     )
+
+    respx.get(_PACKAGE_SHOW).mock(return_value=_ckan(fixture_json("ckan_fussgaenger_datensatz")))
 
     result = await zurich_pedestrian_traffic(PedestrianInput(limit=5))
 
@@ -717,10 +722,109 @@ async def test_pedestrian_json_format():
         )
     )
 
+    respx.get(_PACKAGE_SHOW).mock(return_value=_ckan(fixture_json("ckan_fussgaenger_datensatz")))
+
     payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
 
     assert payload["total"] == 3
     assert payload["records"] == [{"location_name": "Mitte", "pedestrians_count": 1234}]
+
+
+# Bis 0.8.5 nannte das Tool keine Lizenz, nur «Daten: data.stadt-zuerich.ch»,
+# und seine Beschreibung sprach von drei Standorten. Aufgezeichnet am
+# 20.12.2026: Der Datensatz steht unter CC BY, die Messwerte kommen von vier
+# Standorten.
+
+
+def _pedestrian_source(dataset: httpx.Response | None = None) -> None:
+    """Die Quelle mit beiden Aufzeichnungen: Messwerte und Datensatz."""
+    respx.get(_DATASTORE).mock(return_value=_ckan(fixture_json("ckan_fussgaenger_messwerte")))
+    respx.get(_PACKAGE_SHOW).mock(
+        return_value=dataset or _ckan(fixture_json("ckan_fussgaenger_datensatz"))
+    )
+
+
+@respx.mock
+async def test_pedestrian_names_the_licence_the_source_reports():
+    dataset = fixture_json("ckan_fussgaenger_datensatz")
+    assert dataset["license_id"] == "cc-by", "Vorbedingung: Die Aufzeichnung ist CC BY"
+    _pedestrian_source()
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
+
+    assert f"**Lizenz**: {dataset['license_title']} (`cc-by`)" in result
+    assert f"Herausgeber: {dataset['author']}" in result
+    assert f"{CKAN_BASE_URL}/dataset/{dataset['name']}" in result
+    assert "Wer die Daten weitergibt oder veröffentlicht, muss die Quelle nennen." in result
+    for record in fixture_json("ckan_fussgaenger_messwerte")["records"]:
+        assert record["location_name"] in result
+
+
+@respx.mock
+async def test_pedestrian_json_carries_the_licence():
+    dataset = fixture_json("ckan_fussgaenger_datensatz")
+    _pedestrian_source()
+
+    payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
+
+    assert payload["dataset"] == dataset["name"]
+    assert payload["license"]["id"] == dataset["license_id"]
+    assert payload["license"]["title"] == dataset["license_title"]
+    assert payload["license"]["author"] == dataset["author"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(500),
+        _ckan({"name": PEDESTRIAN_DATASET_SLUG}),
+        httpx.Response(200, json={"success": True, "result": ["keine", "Zuordnung"]}),
+    ],
+    ids=["http-500", "ohne-license_id", "keine-zuordnung"],
+)
+@respx.mock
+async def test_pedestrian_without_licence_claims_none(answer):
+    _pedestrian_source(answer)
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
+    payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
+
+    assert "**Lizenz**: nicht ermittelt" in result
+    assert "Daraus nicht auf CC0 schliessen" in result
+    assert f"`zurich_get_dataset` mit `{PEDESTRIAN_DATASET_SLUG}`" in result
+    assert "Lintheschergasse" in result
+    assert payload["license"] is None
+
+
+@pytest.mark.parametrize(
+    ("licence_id", "present", "absent"),
+    [
+        ("cc-zero", None, ["Quelle nennen", "Nicht CC0"]),
+        ("cc-by-sa", "Nicht CC0: Die Lizenz kann Bedingungen stellen", ["muss die Quelle"]),
+    ],
+)
+@respx.mock
+async def test_pedestrian_licence_conditions_follow_the_licence(licence_id, present, absent):
+    _pedestrian_source(_ckan({"license_id": licence_id}))
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
+
+    url = f"{CKAN_BASE_URL}/dataset/{PEDESTRIAN_DATASET_SLUG}"
+    assert f"**Lizenz**: {licence_id} (`{licence_id}`), {url}." in result
+    if present:
+        assert present in result
+    for text in absent:
+        assert text not in result
+
+
+def test_pedestrian_description_names_every_recorded_location():
+    description = " ".join((zurich_pedestrian_traffic.__doc__ or "").split())
+    places = {r["location_name"] for r in fixture_json("ckan_fussgaenger_messwerte")["records"]}
+    assert places, "Vorbedingung: Die Aufzeichnung enthält Standorte"
+
+    missing = sorted(place for place in places if place not in description)
+
+    assert not missing, f"Die Beschreibung nennt diese Standorte nicht: {missing}"
 
 
 @respx.mock

@@ -1,0 +1,502 @@
+{
+  "include_total": true,
+  "limit": 8,
+  "records_format": "objects",
+  "resource_id": "ec1fc740-8e54-4116-aab7-3394575b4666",
+  "sort": "timestamp desc",
+  "total_estimation_threshold": null,
+  "records": [
+    {
+      "_id": 183204,
+      "timestamp": "2026-12-20T06:00:00Z",
+      "location_id": "670",
+      "location_name": "Lintheschergasse",
+      "ltr_label": "Hauptbahnhof",
+      "rtl_label": "Uraniastraße",
+      "weather_condition": "rain",
+      "temperature": "3.9",
+      "pedestrians_count": "7",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "1",
+      "rtl_pedestrians_count": "6",
+      "adult_pedestrians_count": "7",
+      "child_pedestrians_count": "0",
+      "adult_ltr_pedestrians_count": "1",
+      "adult_rtl_pedestrians_count": "6",
+      "child_ltr_pedestrians_count": "0",
+      "child_rtl_pedestrians_count": "0",
+      "zone_1_pedestrians_count": "7.0",
+      "zone_1_ltr_pedestrians_count": "1.0",
+      "zone_1_rtl_pedestrians_count": "6.0",
+      "zone_1_adult_pedestrians_count": "7.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": null,
+      "zone_2_ltr_pedestrians_count": null,
+      "zone_2_rtl_pedestrians_count": null,
+      "zone_2_adult_pedestrians_count": null,
+      "zone_2_child_pedestrians_count": null,
+      "zone_3_pedestrians_count": null,
+      "zone_3_ltr_pedestrians_count": null,
+      "zone_3_rtl_pedestrians_count": null,
+      "zone_3_adult_pedestrians_count": null,
+      "zone_3_child_pedestrians_count": null,
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183203,
+      "timestamp": "2026-12-20T06:00:00Z",
+      "location_id": "330",
+      "location_name": "Bahnhofstrasse (Süd)",
+      "ltr_label": "Bürkliplatz",
+      "rtl_label": "Hauptbahnhof",
+      "weather_condition": "rain",
+      "temperature": "3.9",
+      "pedestrians_count": "43",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "22",
+      "rtl_pedestrians_count": "21",
+      "adult_pedestrians_count": "38",
+      "child_pedestrians_count": "5",
+      "adult_ltr_pedestrians_count": "20",
+      "adult_rtl_pedestrians_count": "18",
+      "child_ltr_pedestrians_count": "2",
+      "child_rtl_pedestrians_count": "3",
+      "zone_1_pedestrians_count": "2.0",
+      "zone_1_ltr_pedestrians_count": "2.0",
+      "zone_1_rtl_pedestrians_count": "0.0",
+      "zone_1_adult_pedestrians_count": "2.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "35.0",
+      "zone_2_ltr_pedestrians_count": "16.0",
+      "zone_2_rtl_pedestrians_count": "19.0",
+      "zone_2_adult_pedestrians_count": "30.0",
+      "zone_2_child_pedestrians_count": "5.0",
+      "zone_3_pedestrians_count": "6.0",
+      "zone_3_ltr_pedestrians_count": "4.0",
+      "zone_3_rtl_pedestrians_count": "2.0",
+      "zone_3_adult_pedestrians_count": "6.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183202,
+      "timestamp": "2026-12-20T06:00:00Z",
+      "location_id": "331",
+      "location_name": "Bahnhofstrasse (Nord)",
+      "ltr_label": "Bürkliplatz",
+      "rtl_label": "Hauptbahnhof",
+      "weather_condition": "rain",
+      "temperature": "3.9",
+      "pedestrians_count": "54",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "27",
+      "rtl_pedestrians_count": "27",
+      "adult_pedestrians_count": "51",
+      "child_pedestrians_count": "3",
+      "adult_ltr_pedestrians_count": "25",
+      "adult_rtl_pedestrians_count": "26",
+      "child_ltr_pedestrians_count": "2",
+      "child_rtl_pedestrians_count": "1",
+      "zone_1_pedestrians_count": "37.0",
+      "zone_1_ltr_pedestrians_count": "20.0",
+      "zone_1_rtl_pedestrians_count": "17.0",
+      "zone_1_adult_pedestrians_count": "37.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "11.0",
+      "zone_2_ltr_pedestrians_count": "5.0",
+      "zone_2_rtl_pedestrians_count": "6.0",
+      "zone_2_adult_pedestrians_count": "8.0",
+      "zone_2_child_pedestrians_count": "3.0",
+      "zone_3_pedestrians_count": "6.0",
+      "zone_3_ltr_pedestrians_count": "2.0",
+      "zone_3_rtl_pedestrians_count": "4.0",
+      "zone_3_adult_pedestrians_count": "6.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183201,
+      "timestamp": "2026-12-20T06:00:00Z",
+      "location_id": "329",
+      "location_name": "Bahnhofstrasse (Mitte)",
+      "ltr_label": "Hauptbahnhof",
+      "rtl_label": "Bürkliplatz",
+      "weather_condition": "rain",
+      "temperature": "3.9",
+      "pedestrians_count": "39",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "27",
+      "rtl_pedestrians_count": "12",
+      "adult_pedestrians_count": "32",
+      "child_pedestrians_count": "7",
+      "adult_ltr_pedestrians_count": "22",
+      "adult_rtl_pedestrians_count": "10",
+      "child_ltr_pedestrians_count": "5",
+      "child_rtl_pedestrians_count": "2",
+      "zone_1_pedestrians_count": "4.0",
+      "zone_1_ltr_pedestrians_count": "3.0",
+      "zone_1_rtl_pedestrians_count": "1.0",
+      "zone_1_adult_pedestrians_count": "4.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "27.0",
+      "zone_2_ltr_pedestrians_count": "20.0",
+      "zone_2_rtl_pedestrians_count": "7.0",
+      "zone_2_adult_pedestrians_count": "20.0",
+      "zone_2_child_pedestrians_count": "7.0",
+      "zone_3_pedestrians_count": "8.0",
+      "zone_3_ltr_pedestrians_count": "4.0",
+      "zone_3_rtl_pedestrians_count": "4.0",
+      "zone_3_adult_pedestrians_count": "8.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183198,
+      "timestamp": "2026-12-20T05:00:00Z",
+      "location_id": "331",
+      "location_name": "Bahnhofstrasse (Nord)",
+      "ltr_label": "Bürkliplatz",
+      "rtl_label": "Hauptbahnhof",
+      "weather_condition": "rain",
+      "temperature": "3.8",
+      "pedestrians_count": "64",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "28",
+      "rtl_pedestrians_count": "36",
+      "adult_pedestrians_count": "58",
+      "child_pedestrians_count": "6",
+      "adult_ltr_pedestrians_count": "24",
+      "adult_rtl_pedestrians_count": "34",
+      "child_ltr_pedestrians_count": "4",
+      "child_rtl_pedestrians_count": "2",
+      "zone_1_pedestrians_count": "14.0",
+      "zone_1_ltr_pedestrians_count": "5.0",
+      "zone_1_rtl_pedestrians_count": "9.0",
+      "zone_1_adult_pedestrians_count": "14.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "23.0",
+      "zone_2_ltr_pedestrians_count": "9.0",
+      "zone_2_rtl_pedestrians_count": "14.0",
+      "zone_2_adult_pedestrians_count": "17.0",
+      "zone_2_child_pedestrians_count": "6.0",
+      "zone_3_pedestrians_count": "27.0",
+      "zone_3_ltr_pedestrians_count": "14.0",
+      "zone_3_rtl_pedestrians_count": "13.0",
+      "zone_3_adult_pedestrians_count": "27.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183200,
+      "timestamp": "2026-12-20T05:00:00Z",
+      "location_id": "670",
+      "location_name": "Lintheschergasse",
+      "ltr_label": "Hauptbahnhof",
+      "rtl_label": "Uraniastraße",
+      "weather_condition": "rain",
+      "temperature": "3.8",
+      "pedestrians_count": "1",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "1",
+      "rtl_pedestrians_count": "0",
+      "adult_pedestrians_count": "1",
+      "child_pedestrians_count": "0",
+      "adult_ltr_pedestrians_count": "1",
+      "adult_rtl_pedestrians_count": "0",
+      "child_ltr_pedestrians_count": "0",
+      "child_rtl_pedestrians_count": "0",
+      "zone_1_pedestrians_count": "1.0",
+      "zone_1_ltr_pedestrians_count": "1.0",
+      "zone_1_rtl_pedestrians_count": "0.0",
+      "zone_1_adult_pedestrians_count": "1.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": null,
+      "zone_2_ltr_pedestrians_count": null,
+      "zone_2_rtl_pedestrians_count": null,
+      "zone_2_adult_pedestrians_count": null,
+      "zone_2_child_pedestrians_count": null,
+      "zone_3_pedestrians_count": null,
+      "zone_3_ltr_pedestrians_count": null,
+      "zone_3_rtl_pedestrians_count": null,
+      "zone_3_adult_pedestrians_count": null,
+      "zone_3_child_pedestrians_count": null,
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183197,
+      "timestamp": "2026-12-20T05:00:00Z",
+      "location_id": "329",
+      "location_name": "Bahnhofstrasse (Mitte)",
+      "ltr_label": "Hauptbahnhof",
+      "rtl_label": "Bürkliplatz",
+      "weather_condition": "rain",
+      "temperature": "3.8",
+      "pedestrians_count": "100",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "49",
+      "rtl_pedestrians_count": "51",
+      "adult_pedestrians_count": "82",
+      "child_pedestrians_count": "18",
+      "adult_ltr_pedestrians_count": "36",
+      "adult_rtl_pedestrians_count": "46",
+      "child_ltr_pedestrians_count": "13",
+      "child_rtl_pedestrians_count": "5",
+      "zone_1_pedestrians_count": "10.0",
+      "zone_1_ltr_pedestrians_count": "5.0",
+      "zone_1_rtl_pedestrians_count": "5.0",
+      "zone_1_adult_pedestrians_count": "10.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "55.0",
+      "zone_2_ltr_pedestrians_count": "29.0",
+      "zone_2_rtl_pedestrians_count": "26.0",
+      "zone_2_adult_pedestrians_count": "37.0",
+      "zone_2_child_pedestrians_count": "18.0",
+      "zone_3_pedestrians_count": "35.0",
+      "zone_3_ltr_pedestrians_count": "15.0",
+      "zone_3_rtl_pedestrians_count": "20.0",
+      "zone_3_adult_pedestrians_count": "35.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    },
+    {
+      "_id": 183199,
+      "timestamp": "2026-12-20T05:00:00Z",
+      "location_id": "330",
+      "location_name": "Bahnhofstrasse (Süd)",
+      "ltr_label": "Bürkliplatz",
+      "rtl_label": "Hauptbahnhof",
+      "weather_condition": "rain",
+      "temperature": "3.8",
+      "pedestrians_count": "76",
+      "unverified": "True",
+      "collection_type": "measured",
+      "ltr_pedestrians_count": "30",
+      "rtl_pedestrians_count": "46",
+      "adult_pedestrians_count": "63",
+      "child_pedestrians_count": "13",
+      "adult_ltr_pedestrians_count": "24",
+      "adult_rtl_pedestrians_count": "39",
+      "child_ltr_pedestrians_count": "6",
+      "child_rtl_pedestrians_count": "7",
+      "zone_1_pedestrians_count": "5.0",
+      "zone_1_ltr_pedestrians_count": "0.0",
+      "zone_1_rtl_pedestrians_count": "5.0",
+      "zone_1_adult_pedestrians_count": "5.0",
+      "zone_1_child_pedestrians_count": "0.0",
+      "zone_2_pedestrians_count": "67.0",
+      "zone_2_ltr_pedestrians_count": "29.0",
+      "zone_2_rtl_pedestrians_count": "38.0",
+      "zone_2_adult_pedestrians_count": "54.0",
+      "zone_2_child_pedestrians_count": "13.0",
+      "zone_3_pedestrians_count": "4.0",
+      "zone_3_ltr_pedestrians_count": "1.0",
+      "zone_3_rtl_pedestrians_count": "3.0",
+      "zone_3_adult_pedestrians_count": "4.0",
+      "zone_3_child_pedestrians_count": "0.0",
+      "zone_99_pedestrians_count": null,
+      "zone_99_ltr_pedestrians_count": null,
+      "zone_99_rtl_pedestrians_count": null,
+      "zone_99_adult_pedestrians_count": null,
+      "zone_99_child_pedestrians_count": null
+    }
+  ],
+  "fields": [
+    {
+      "id": "_id",
+      "type": "int"
+    },
+    {
+      "id": "timestamp",
+      "type": "text"
+    },
+    {
+      "id": "location_id",
+      "type": "text"
+    },
+    {
+      "id": "location_name",
+      "type": "text"
+    },
+    {
+      "id": "ltr_label",
+      "type": "text"
+    },
+    {
+      "id": "rtl_label",
+      "type": "text"
+    },
+    {
+      "id": "weather_condition",
+      "type": "text"
+    },
+    {
+      "id": "temperature",
+      "type": "text"
+    },
+    {
+      "id": "pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "unverified",
+      "type": "text"
+    },
+    {
+      "id": "collection_type",
+      "type": "text"
+    },
+    {
+      "id": "ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "adult_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "child_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "adult_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "adult_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "child_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "child_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_1_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_1_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_1_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_1_adult_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_1_child_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_2_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_2_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_2_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_2_adult_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_2_child_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_3_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_3_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_3_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_3_adult_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_3_child_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_99_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_99_ltr_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_99_rtl_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_99_adult_pedestrians_count",
+      "type": "text"
+    },
+    {
+      "id": "zone_99_child_pedestrians_count",
+      "type": "text"
+    }
+  ],
+  "_links": {
+    "start": "/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&sort=timestamp+desc&limit=8",
+    "next": "/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&sort=timestamp+desc&limit=8&offset=8"
+  },
+  "total": 183204,
+  "total_was_estimated": false
+}

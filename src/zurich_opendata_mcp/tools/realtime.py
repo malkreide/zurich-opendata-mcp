@@ -14,10 +14,12 @@ from ..config import (
     AIR_QUALITY_DATASET_SLUG,
     AIR_QUALITY_RESOURCE_ID,
     AIR_QUALITY_RESOURCE_PREFIX,
+    CKAN_BASE_URL,
     METEO_DATASET_SLUG,
     METEO_RESOURCE_ID,
     METEO_RESOURCE_PREFIX,
     PARKENDD_URL,
+    PEDESTRIAN_DATASET_SLUG,
     PEDESTRIAN_RESOURCE_ID,
     UGZ_STATIONS,
     VBZ_HALTESTELLEN_ID,
@@ -517,6 +519,46 @@ async def zurich_water_weather(params: WaterWeatherInput) -> str:
         return handle_api_error(e, "Wasserwetter")
 
 
+async def _dataset_licence(slug: str) -> dict[str, str] | None:
+    """Lizenz und Herausgeber eines Datensatzes, wie `package_show` sie führt.
+
+    ``None``, wenn die Quelle sie nicht geliefert hat. Die Messwerte sollen
+    daran nicht scheitern; die Antwort sagt dann, dass die Lizenz nicht
+    ermittelt ist, statt eine anzunehmen.
+    """
+    try:
+        dataset = await ckan_request("package_show", {"id": slug})
+    except Exception:
+        return None
+    if not isinstance(dataset, dict) or not dataset.get("license_id"):
+        return None
+    licence_id = str(dataset["license_id"])
+    return {
+        "id": licence_id,
+        "title": str(dataset.get("license_title") or licence_id),
+        "author": str(dataset.get("author") or ""),
+        "url": f"{CKAN_BASE_URL}/dataset/{slug}",
+    }
+
+
+def _licence_line(licence: dict[str, str] | None, slug: str) -> str:
+    """Zeile «Lizenz» unter den Messwerten."""
+    if licence is None:
+        return (
+            "**Lizenz**: nicht ermittelt, die Quelle hat sie nicht geliefert. Daraus "
+            f"nicht auf CC0 schliessen; `zurich_get_dataset` mit `{slug}` nennt sie."
+        )
+    line = f"**Lizenz**: {licence['title']} (`{licence['id']}`)"
+    if licence["author"]:
+        line += f", Herausgeber: {licence['author']}"
+    line += f", {licence['url']}."
+    if licence["id"] == "cc-by":
+        line += " Wer die Daten weitergibt oder veröffentlicht, muss die Quelle nennen."
+    elif licence["id"] != "cc-zero":
+        line += " Nicht CC0: Die Lizenz kann Bedingungen stellen; vor dem Weiterverwenden prüfen."
+    return line
+
+
 class PedestrianInput(BaseModel):
     """Input für Passantenfrequenzen."""
 
@@ -529,7 +571,7 @@ class PedestrianInput(BaseModel):
 @mcp.tool(
     name="zurich_pedestrian_traffic",
     annotations=ToolAnnotations(
-        title="Passantenfrequenzen Bahnhofstrasse",
+        title="Passantenfrequenzen Bahnhofstrasse und Lintheschergasse",
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=False,
@@ -539,20 +581,29 @@ class PedestrianInput(BaseModel):
 async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
     """Liefert stündliche Passantenfrequenzen an der Zürcher Bahnhofstrasse.
 
-    Datenquelle: hystreet.com Sensoren an 3 Standorten (Nord, Mitte, Süd).
-    Misst die Anzahl Fussgänger:innen pro Stunde inkl. Richtung und Wetter.
+    Datenquelle: Laserscanner von hystreet.com an vier Standorten:
+    Bahnhofstrasse (Nord), Bahnhofstrasse (Mitte), Bahnhofstrasse (Süd) und
+    Lintheschergasse. Misst die Anzahl Fussgänger:innen pro Stunde inkl.
+    Richtung und Wetter.
+
+    Die Daten stehen unter CC BY, nicht unter CC0: Wer sie weitergibt oder
+    veröffentlicht, muss die Quelle nennen. Die Antwort nennt Lizenz und
+    Herausgeber, wie die Quelle sie führt.
 
     Returns:
         Stundenwerte der Passantenfrequenz (neueste zuerst)
     """
     try:
-        result = await ckan_request(
-            "datastore_search",
-            {
-                "resource_id": PEDESTRIAN_RESOURCE_ID,
-                "sort": "timestamp desc",
-                "limit": params.limit,
-            },
+        result, licence = await asyncio.gather(
+            ckan_request(
+                "datastore_search",
+                {
+                    "resource_id": PEDESTRIAN_RESOURCE_ID,
+                    "sort": "timestamp desc",
+                    "limit": params.limit,
+                },
+            ),
+            _dataset_licence(PEDESTRIAN_DATASET_SLUG),
         )
         records = result.get("records", [])
 
@@ -565,10 +616,12 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
                     "total": result.get("total", 0),
                     "count": len(records),
                     "records": _strip_ids(records),
+                    "dataset": PEDESTRIAN_DATASET_SLUG,
+                    "license": licence,
                 }
             )
 
-        lines = ["## 🚶 Passantenfrequenzen Bahnhofstrasse Zürich\n"]
+        lines = ["## 🚶 Passantenfrequenzen Bahnhofstrasse und Lintheschergasse, Zürich\n"]
         lines.append("*hystreet.com Sensoren – stündlich aktualisiert*\n")
 
         # Show compact table
@@ -584,7 +637,8 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
 
         lines.append("")
         lines.append(f"*{result.get('total', '?')} Messwerte total*")
-        lines.append("*Daten: data.stadt-zuerich.ch*")
+        lines.append(f"*Daten: data.stadt-zuerich.ch, Datensatz `{PEDESTRIAN_DATASET_SLUG}`*\n")
+        lines.append(_licence_line(licence, PEDESTRIAN_DATASET_SLUG))
         return "\n".join(lines)
 
     except Exception as e:

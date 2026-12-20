@@ -149,6 +149,10 @@ WATER_MYTHENQUAI_ID = "61e26c94-c521-473f-b7bf-bb0d73f21e9f"
 WATER_RELOAD_RETRY_INTERVAL = 5.0
 WATER_RELOAD_RETRIES = 9
 PEDESTRIAN_RESOURCE_ID = "ec1fc740-8e54-4116-aab7-3394575b4666"  # hystreet
+# Der Datensatz dazu. Er steht als einziger der fest verdrahteten Echtzeit-
+# Datensätze nicht unter CC0 (20.12.2026: `cc-by`), deshalb liest
+# `zurich_pedestrian_traffic` Lizenz und Herausgeber bei jedem Aufruf hier nach.
+PEDESTRIAN_DATASET_SLUG = "hystreet_fussgaengerfrequenzen"
 VBZ_REISENDE_ID = "38b0c1e5-1f4e-444d-975c-61a462aa8ca6"
 VBZ_LINIE_ID = "463f92e0-5b20-44b3-b27f-59499e331e8d"
 VBZ_HALTESTELLEN_ID = "948b6347-8988-4705-9b08-45f0208a15da"
