@@ -44,11 +44,18 @@ _DATASET_NOT_FOUND = (
 # Die Lizenzen kommen aus der Facette `license_id` und nicht aus einer festen
 # Zeile: Bis 0.8.4 stand hier pauschal «CC0», während am 18.12.2026 29 von 950
 # Datensätzen unter CC BY oder CC BY-SA standen.
+#
+# `facet.limit` geht ausdrücklich und unbegrenzt hinaus: CKAN liest einen
+# negativen Wert als «ohne Grenze». Bis 0.8.4 stand hier `15`, und die Quelle
+# führt mehr Kategorien. Gemessen am 20.12.2026: Mit `15` kamen 15 von 21
+# Einträgen der Facette `groups` zurück, es fehlten Bildung, Finanzen,
+# Kriminalität und Preise. Ohne den Parameter gilt CKANs Vorgabe von 50
+# Einträgen je Facette — heute genug, aber eine Grenze, die hier niemand sieht.
 CATALOG_STATS_PARAMS: dict[str, str | int] = {
     "q": "*:*",
     "rows": 0,
     "facet.field": '["license_id", "groups", "res_format"]',
-    "facet.limit": "15",
+    "facet.limit": "-1",
 }
 
 # CKANs Kennung für CC0 in der Facette `license_id`.
@@ -71,6 +78,18 @@ def _facet_items(facets: dict, field: str) -> list[dict] | None:
     return sorted(items, key=lambda x: x.get("count", 0), reverse=True)
 
 
+def _facet_line(item: dict) -> str:
+    """Ein Facetteneintrag mit Anzeigename, Kennung und Anzahl.
+
+    Die Kennung steht dabei, weil der Anzeigename nicht eindeutig ist: Die
+    Facette `groups` führte am 20.12.2026 «Bevölkerung» zweimal, als
+    `bevolkerung` (223 Datensätze) und als `bevoelkerung` (3).
+    """
+    name = item.get("name", "?")
+    label = item.get("display_name") or name
+    return f"- **{label}** (`{name}`): {item.get('count', 0)}"
+
+
 def _licence_lines(facets: dict, total: int) -> list[str]:
     """Abschnitt «Lizenzen» aus der Facette `license_id`.
 
@@ -86,10 +105,7 @@ def _licence_lines(facets: dict, total: int) -> list[str]:
             "`zurich_get_dataset`."
         )
         return lines
-    for item in items:
-        name = item.get("name", "?")
-        label = item.get("display_name") or name
-        lines.append(f"- **{label}** (`{name}`): {item.get('count', 0)}")
+    lines.extend(_facet_line(item) for item in items)
     cc0 = sum(i.get("count", 0) for i in items if i.get("name") == _CC0)
     other = total - cc0
     if other > 0:
@@ -564,8 +580,9 @@ async def zurich_catalog_stats() -> str:
     """Gibt einen Überblick über den gesamten Open-Data-Katalog der Stadt Zürich.
 
     Zeigt die Gesamtzahl der Datensätze, wie viele unter welcher Lizenz
-    stehen, die Verteilung nach Kategorien und die häufigsten Formate. Die
-    Lizenz gilt je Datensatz: Nicht alle stehen unter CC0.
+    stehen, alle Kategorien mit ihrer Kennung und Anzahl Datensätze sowie die
+    häufigsten Formate. Die Lizenz gilt je Datensatz: Nicht alle stehen unter
+    CC0.
 
     Returns:
         Statistik-Übersicht des Katalogs
@@ -585,10 +602,7 @@ async def zurich_catalog_stats() -> str:
         groups = _facet_items(facets, "groups")
         if groups is not None:
             lines.append("\n### Kategorien")
-            for item in groups:
-                lines.append(
-                    f"- **{item.get('display_name', item.get('name', '?'))}**: {item.get('count', 0)}"
-                )
+            lines.extend(_facet_line(item) for item in groups)
 
         fmts = _facet_items(facets, "res_format")
         if fmts is not None:

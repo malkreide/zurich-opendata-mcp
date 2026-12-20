@@ -1,0 +1,228 @@
+{
+  "count": 950,
+  "facets": {
+    "license_id": {
+      "cc-zero": 921,
+      "cc-by-sa": 16,
+      "cc-by": 13
+    },
+    "groups": {
+      "umwelt": 280,
+      "bevolkerung": 223,
+      "bauen-und-wohnen": 195,
+      "basiskarten": 147,
+      "verwaltung": 137,
+      "mobilitat": 131,
+      "volkswirtschaft": 61,
+      "politik": 46,
+      "energie": 42,
+      "arbeit-und-erwerb": 41,
+      "gesundheit": 40,
+      "freizeit": 31,
+      "soziales": 28,
+      "kultur": 19,
+      "tourismus": 19
+    },
+    "res_format": {
+      "csv": 632,
+      "wms": 426,
+      "wfs": 410,
+      "shp": 392,
+      "gpkg": 385,
+      "dxf": 333,
+      "wmts": 281,
+      "json": 191,
+      "gdb": 186,
+      "tiff": 109,
+      "zip": 24,
+      "parquet": 20,
+      "pdf": 14,
+      "api": 13,
+      "xyz": 10
+    }
+  },
+  "results": [],
+  "sort": "score desc, date_last_modified desc",
+  "search_facets": {
+    "license_id": {
+      "title": "license_id",
+      "items": [
+        {
+          "name": "cc-zero",
+          "display_name": "Creative Commons CCZero",
+          "count": 921
+        },
+        {
+          "name": "cc-by-sa",
+          "display_name": "Creative Commons Attribution Share-Alike",
+          "count": 16
+        },
+        {
+          "name": "cc-by",
+          "display_name": "Creative Commons Attribution",
+          "count": 13
+        }
+      ]
+    },
+    "groups": {
+      "title": "groups",
+      "items": [
+        {
+          "name": "volkswirtschaft",
+          "display_name": "​​Volks​­wirt​­schaft",
+          "count": 61
+        },
+        {
+          "name": "verwaltung",
+          "display_name": "Ver­walt­ung",
+          "count": 137
+        },
+        {
+          "name": "umwelt",
+          "display_name": "Umwelt",
+          "count": 280
+        },
+        {
+          "name": "tourismus",
+          "display_name": "Tour­is­mus",
+          "count": 19
+        },
+        {
+          "name": "soziales",
+          "display_name": "Soziales",
+          "count": 28
+        },
+        {
+          "name": "politik",
+          "display_name": "Politik",
+          "count": 46
+        },
+        {
+          "name": "mobilitat",
+          "display_name": "Mobilität",
+          "count": 131
+        },
+        {
+          "name": "kultur",
+          "display_name": "Kultur",
+          "count": 19
+        },
+        {
+          "name": "gesundheit",
+          "display_name": "Ge­sund­heit",
+          "count": 40
+        },
+        {
+          "name": "freizeit",
+          "display_name": "Freizeit",
+          "count": 31
+        },
+        {
+          "name": "energie",
+          "display_name": "Energie",
+          "count": 42
+        },
+        {
+          "name": "bevolkerung",
+          "display_name": "Bevölk­erung",
+          "count": 223
+        },
+        {
+          "name": "bauen-und-wohnen",
+          "display_name": "Bauen und Wohnen",
+          "count": 195
+        },
+        {
+          "name": "basiskarten",
+          "display_name": "Basis­karten",
+          "count": 147
+        },
+        {
+          "name": "arbeit-und-erwerb",
+          "display_name": "Arbeit und Erwerb",
+          "count": 41
+        }
+      ]
+    },
+    "res_format": {
+      "title": "res_format",
+      "items": [
+        {
+          "name": "zip",
+          "display_name": "zip",
+          "count": 24
+        },
+        {
+          "name": "xyz",
+          "display_name": "xyz",
+          "count": 10
+        },
+        {
+          "name": "wmts",
+          "display_name": "wmts",
+          "count": 281
+        },
+        {
+          "name": "wms",
+          "display_name": "wms",
+          "count": 426
+        },
+        {
+          "name": "wfs",
+          "display_name": "wfs",
+          "count": 410
+        },
+        {
+          "name": "tiff",
+          "display_name": "tiff",
+          "count": 109
+        },
+        {
+          "name": "shp",
+          "display_name": "shp",
+          "count": 392
+        },
+        {
+          "name": "pdf",
+          "display_name": "pdf",
+          "count": 14
+        },
+        {
+          "name": "parquet",
+          "display_name": "parquet",
+          "count": 20
+        },
+        {
+          "name": "json",
+          "display_name": "json",
+          "count": 191
+        },
+        {
+          "name": "gpkg",
+          "display_name": "gpkg",
+          "count": 385
+        },
+        {
+          "name": "gdb",
+          "display_name": "gdb",
+          "count": 186
+        },
+        {
+          "name": "dxf",
+          "display_name": "dxf",
+          "count": 333
+        },
+        {
+          "name": "csv",
+          "display_name": "csv",
+          "count": 632
+        },
+        {
+          "name": "api",
+          "display_name": "api",
+          "count": 13
+        }
+      ]
+    }
+  }
+}

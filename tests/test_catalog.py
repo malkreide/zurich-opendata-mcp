@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 
 import httpx
+import pytest
 import respx
 from fixture_data import fixture_json
 
@@ -127,7 +128,7 @@ async def test_catalog_stats():
 
     assert "## Open Data Katalog – Stadt Zürich" in result
     assert "**Gesamtzahl Datensätze**: 900" in result
-    assert "**Bildung**: 42" in result
+    assert "- **Bildung** (`bildung`): 42" in result
     assert "**CSV**: 500" in result
 
 
@@ -203,7 +204,43 @@ async def test_catalog_stats_without_licence_facet_claims_no_licence():
     assert "Nicht ermittelt" in result
     assert "Daraus nicht auf CC0 schliessen" in result
     assert "stehen unter CC0" not in result
-    assert "**Bildung**: 5" in result
+    assert "- **Bildung** (`bildung`): 5" in result
+
+
+# Bis 0.8.4 fragte das Tool mit `facet.limit=15`, und die Quelle führt mehr
+# Kategorien. Aufgezeichnet sind beide Antworten (20.12.2026): mit der Grenze
+# kamen 15 von 21 Kategorien, ohne Bildung, Finanzen, Kriminalität und Preise.
+_STATS_BY_LIMIT = {
+    "-1": "ckan_katalog_statistik",
+    "15": "ckan_katalog_statistik_limit15",
+}
+
+
+def _stats_source(request: httpx.Request) -> httpx.Response:
+    """Antwortet wie die Quelle: mit der Aufzeichnung zur gesendeten Grenze."""
+    limit = request.url.params.get("facet.limit")
+    if limit not in _STATS_BY_LIMIT:
+        pytest.fail(
+            f"facet.limit={limit!r}: Dafür gibt es keine Aufzeichnung, aufgezeichnet "
+            f"sind {sorted(_STATS_BY_LIMIT)}. Ohne den Parameter gilt CKANs Vorgabe "
+            "von 50 Einträgen je Facette, eine Grenze, die das Tool nicht sieht."
+        )
+    return _ckan(fixture_json(_STATS_BY_LIMIT[limit]))
+
+
+@respx.mock
+async def test_catalog_stats_lists_every_category_the_source_has():
+    respx.get(_SEARCH).mock(side_effect=_stats_source)
+    full = fixture_json("ckan_katalog_statistik")["search_facets"]["groups"]["items"]
+    capped = fixture_json("ckan_katalog_statistik_limit15")["search_facets"]["groups"]["items"]
+    assert len(capped) < len(full), "Vorbedingung: Die Grenze von 0.8.4 schnitt Kategorien ab"
+
+    result = await zurich_catalog_stats()
+
+    # Mit Kennung: Die Aufzeichnung führt «Bevölkerung» und «Mobilität» je
+    # zweimal, unter verschiedenen Kennungen und mit verschiedenen Zahlen.
+    for item in full:
+        assert f"- **{item['display_name']}** (`{item['name']}`): {item['count']}" in result
 
 
 # ─── find_school_data ────────────────────────────────────────────────────────
@@ -382,7 +419,7 @@ async def test_catalog_stats_facets_as_lists():
 
     result = await zurich_catalog_stats()
 
-    assert "**bildung**: 5" in result
+    assert "- **bildung** (`bildung`): 5" in result
     assert "**CSV**: 8" in result
 
 

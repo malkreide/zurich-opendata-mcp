@@ -58,6 +58,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Quelle die Facette nicht mehr liefert. Korrigiert auch in beiden READMEs
   und `EXAMPLES.md`.
 
+- **`zurich_catalog_stats` zeigt alle Kategorien, nicht nur 15.** Die Anfrage
+  begrenzte jede Facette mit `facet.limit=15`, und die Quelle führt mehr
+  Kategorien. Gemessen am 20.12.2026: Mit der Grenze kamen 15 von 21
+  Einträgen zurück, es fehlten **Bildung**, Finanzen, Kriminalität und
+  Preise. Die Übersicht sah vollständig aus und sagte nichts über den
+  Schnitt. Jetzt geht `facet.limit=-1` hinaus; CKAN liest einen negativen
+  Wert als «ohne Grenze». Ohne den Parameter gälte CKANs Vorgabe von 50
+  Einträgen je Facette, heute genug, aber eine Grenze, die das Tool nicht
+  sieht. Die Formate bleiben auf die zehn häufigsten gekürzt, so wie die
+  Überschrift es sagt.
+
+  Jede Kategorie steht jetzt mit ihrer Kennung da, etwa
+  «**Bildung** (`bildung`): 9». Der Anzeigename ist nicht eindeutig: Die
+  Facette führt «Bevölkerung» und «Mobilität» je zweimal. `bevoelkerung` (3
+  Datensätze) und `mobilitaet` (1) stehen nicht in der Kategorienliste der
+  Quelle, und `group_show` verweigert sie mit HTTP 403; an `bevoelkerung`
+  hängt unter anderem `ssd_schulferien`. Das Tool zeigt sie, wie die Quelle
+  sie zählt.
+
+  Belegt mit **beiden** aufgezeichneten Antworten, mit und ohne die Grenze
+  (`ckan_katalog_statistik.json`, `ckan_katalog_statistik_limit15.json`);
+  der Unit-Test antwortet je nach gesendeter Grenze mit der passenden
+  Aufzeichnung. Der Live-Test prüft, dass jede Kategorie, die die Quelle mit
+  Datensätzen führt, in der Übersicht steht. Mit der Grenze von 0.8.4
+  schlägt er an und nennt die vier fehlenden. Die übrigen Fixtures sind mit
+  neu aufgezeichnet (Stand 2026-12-20).
+
 ## [0.8.4] - 2026-12-17
 
 Patch für das Wasserwetter. Während die Stadt die Messreihen neu einspielt,

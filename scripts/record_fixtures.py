@@ -15,7 +15,8 @@ Stadtratsbeschluesse (Schreibweisen der Departemente, ein Beschluss mit
 Signiert-Dublette, dieselbe Filterabfrage mit und ohne ESCAPE-Klausel),
 ungueltige Anfragen neben ihrer korrigierten Form, wofuer CKAN «nicht
 gefunden» meldet, die Schreibweise der Namen und IDs im ganzen Katalog und
-zuletzt die Katalogstatistik mit der Verteilung der Lizenzen. Die Auswahlregel
+zuletzt die Katalogstatistik mit der Verteilung der Lizenzen, einmal
+vollstaendig und einmal so, wie 0.8.4 sie mit `facet.limit=15` stellte. Die Auswahlregel
 je Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -80,6 +81,10 @@ STRB_SQL_080 = (
     "AND \"Beschlussdatum\" >= '2026-11-01' AND \"Beschlussdatum\" <= '2026-11-30' "
     f'ORDER BY "Beschlussdatum" DESC LIMIT {STRB_FILTER_LIMIT}'
 )
+# Die Katalogstatistik, wie 0.8.4 sie stellte: Nur so viele Eintraege je
+# Facette, und die Quelle fuehrt mehr Kategorien. Neben der vollstaendigen
+# Anfrage aufgezeichnet, damit die Fixture zeigt, was die Grenze abschnitt.
+STATS_FACET_LIMIT_084 = "15"
 # Ungueltige Anfragen, wie ein Modell sie stellt: Spalten- und Feldnamen in
 # falscher Schreibweise (PostgreSQL unterscheidet bei Namen in
 # Anfuehrungszeichen Gross und Klein) und eine unfertige WHERE-Klausel. CKAN
@@ -177,6 +182,9 @@ def record() -> int:
             }
         )
         print(f"ok  {name:<26} {len(text.encode('utf-8')):>7} B")
+
+    def facet_size(result: dict, field: str) -> int:
+        return len((result.get("search_facets") or {}).get(field, {}).get("items", []))
 
     def unwrap(resp: httpx.Response) -> object:
         body = resp.json()
@@ -653,7 +661,22 @@ def record() -> int:
             f"{CKAN}/package_search?"
             + "&".join(f"{k}={v}" for k, v in CATALOG_STATS_PARAMS.items()),
             f"vollstaendig, wie `zurich_catalog_stats` fragt; {stats.get('count')} Datensaetze, "
-            f"{len(licences)} Lizenzen in der Facette",
+            f"{len(licences)} Lizenzen und {facet_size(stats, 'groups')} Kategorien "
+            "in der Facette",
+        )
+
+        # 14) Dieselbe Anfrage mit der Grenze von 0.8.4. Nur die vollstaendige
+        #     Antwort aufgezeichnet koennte nicht zeigen, was die Grenze kostete.
+        params_084 = {**CATALOG_STATS_PARAMS, "facet.limit": STATS_FACET_LIMIT_084}
+        r = c.get(f"{CKAN}/package_search", params=params_084)
+        r.raise_for_status()
+        stats_084 = unwrap(r)
+        write(
+            "ckan_katalog_statistik_limit15.json",
+            stats_084,
+            f"{CKAN}/package_search?" + "&".join(f"{k}={v}" for k, v in params_084.items()),
+            f"wie 0.8.4 fragte, facet.limit={STATS_FACET_LIMIT_084}; "
+            f"{facet_size(stats_084, 'groups')} von {facet_size(stats, 'groups')} Kategorien",
         )
 
     _write_provenance(recorded_at, entries)

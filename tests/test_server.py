@@ -18,6 +18,7 @@ from zurich_opendata_mcp.config import (
     CKAN_API_URL,
     METEO_RESOURCE_ID,
 )
+from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.server import (
     AirQualityInput,
     AnalyzeDatasetInput,
@@ -244,6 +245,14 @@ async def test_catalog_stats():
     # geändert, und das soll hier auffallen.
     assert "Nicht ermittelt" not in result
     assert "(`cc-zero`)" in result
+    # Jede Kategorie, die die Quelle selbst mit Datensätzen führt, steht in der
+    # Übersicht. Bis 0.8.4 fehlten wegen `facet.limit=15` vier davon: Bildung,
+    # Finanzen, Kriminalität und Preise.
+    groups = await ckan_request("group_list", {"all_fields": True, "include_dataset_count": True})
+    filled = [g["name"] for g in groups if g.get("package_count", 0) > 0]
+    assert filled, "Vorbedingung: Die Quelle führt Kategorien mit Datensätzen"
+    missing = [name for name in filled if f"(`{name}`)" not in result]
+    assert not missing, f"In der Übersicht fehlen Kategorien der Quelle: {missing}"
 
 
 @pytest.mark.live
