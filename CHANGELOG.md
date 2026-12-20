@@ -9,6 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`zurich_pedestrian_traffic`: `limit` zählt Stunden, wie beschrieben,
+  nicht Zeilen.** Das Feld hiess «Anzahl Stundenwerte (max. 168)», ging aber
+  unverändert an die Quelle, und dort zählt `limit` Zeilen. Je Stunde gibt es
+  eine Zeile pro Standort. Gemessen am 20.12.2026: vier Zeilen je Stunde,
+  ohne Lücke über die neuesten 178 Stunden. Die Vorgabe 24 lieferte also sechs
+  Stunden, das Maximum 168 nur 42 statt einer Woche. Wer nach den letzten 24
+  Stunden fragte, bekam still ein Viertel davon.
+
+  Jetzt fragt das Tool zuerst die Zeitstempel der neuesten Zeilen ab, nur
+  diese Spalte. Danach holt es alle Zeilen genau der neuesten `limit` Stunden,
+  mit einem Filter auf diese Zeitstempel und je Stunde nach Standort sortiert.
+  `distinct` hilft dabei nicht: Die Quelle wendet es erst nach dem Limit an,
+  `limit=24` ergab sechs Zeitstempel. Die Ausgabe nennt jetzt Stunden und
+  Messwerte («24 Stunden, 96 Messwerte»). Die JSON-Ausgabe hat zwei neue
+  Felder, `hours` und `hint`.
+
+  Kommen weniger Stunden als verlangt, sagt die Antwort es und nennt den
+  Grund. Entweder führt die Quelle im Moment nicht mehr Zeilen, etwa während
+  eines Neuimports, oder eine Stunde hat mehr Zeilen, als das Tool abfragt
+  (zehn je Stunde). Werden Zeilen gekürzt, sagt sie auch das.
+
+  **Die Vorgabe ist jetzt 6 Stunden statt 24.** Der Aufruf ohne Argumente
+  liefert damit dieselben 24 Zeilen wie bisher, jetzt korrekt beschriftet.
+  Mit 24 Stunden wüchse er im JSON-Format von rund 36 kB auf rund 155 kB.
+  Wer mehr will, gibt `limit` an: 24 Stunden sind 96 Zeilen, eine Woche 672.
+  Im JSON-Format ist eine Woche rund 1 MB gross, weil jede Zeile alle rund 40
+  Felder der Quelle mitbringt.
+
+  Belegt mit zwei neu **aufgezeichneten** Antworten, Stand 2026-12-20:
+  `ckan_fussgaenger_zeitstempel.json` mit den Zeitstempeln für zwei Stunden
+  und `ckan_fussgaenger_messwerte.json` mit den Zeilen dieser Stunden, gefiltert
+  nach Zeitstempel. `scripts/record_fixtures.py` nimmt die Parameter dafür aus
+  `tools/realtime.py`. Die Unit-Tests bilden die Bedeutung von `limit` und
+  `filters` der Quelle nach. Der Live-Test schlägt an, wenn `limit=3` nicht
+  drei Stunden an allen Standorten liefert.
+
 - **`zurich_pedestrian_traffic` nennt die Lizenz der Daten: CC BY, nicht
   CC0.** Unter den Messwerten stand bisher nur «Daten: data.stadt-zuerich.ch».
   Der Datensatz `hystreet_fussgaengerfrequenzen` ist der einzige der fest

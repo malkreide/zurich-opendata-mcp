@@ -559,12 +559,84 @@ def _licence_line(licence: dict[str, str] | None, slug: str) -> str:
     return line
 
 
+# Mit so vielen Zeilen je Stunde rechnet die Abfrage der Zeitstempel. Die Quelle
+# führt je Stunde eine Zeile pro Standort; gemessen am 20.12.2026: vier, ohne
+# Lücke über die neuesten 178 Stunden. Der Faktor lässt Platz für weitere
+# Standorte. Reicht er nicht, sagt die Antwort, dass weniger Stunden kamen.
+PEDESTRIAN_ROWS_PER_HOUR_MAX = 10
+
+
+def _pedestrian_stamp_params(hours: int) -> dict[str, str | int]:
+    """Erste Abfrage: die Zeitstempel der neuesten Zeilen, genug für `hours` Stunden.
+
+    `limit` zählt bei der Quelle Zeilen, nicht Stunden. Bis 0.8.5 ging das
+    `limit` des Tools unverändert hinaus, und 24 «Stunden» waren sechs.
+    `distinct` hilft nicht: Die Quelle wendet es erst nach dem Limit an
+    (20.12.2026: `limit=24` ergab sechs Zeitstempel, nicht 24).
+    """
+    return {
+        "resource_id": PEDESTRIAN_RESOURCE_ID,
+        "fields": "timestamp",
+        "sort": "timestamp desc",
+        "limit": hours * PEDESTRIAN_ROWS_PER_HOUR_MAX,
+    }
+
+
+def _newest_hours(records: list[dict], hours: int) -> list[str]:
+    """Die `hours` neuesten Zeitstempel, jeder einmal, neueste zuerst."""
+    stamps = {str(r["timestamp"]) for r in records if r.get("timestamp")}
+    return sorted(stamps, reverse=True)[:hours]
+
+
+def _pedestrian_rows_params(stamps: list[str]) -> dict[str, str | int]:
+    """Zweite Abfrage: alle Zeilen genau dieser Stunden, je Stunde nach Standort."""
+    return {
+        "resource_id": PEDESTRIAN_RESOURCE_ID,
+        "filters": json.dumps({"timestamp": stamps}),
+        "sort": "timestamp desc, location_name",
+        "limit": len(stamps) * PEDESTRIAN_ROWS_PER_HOUR_MAX,
+    }
+
+
+def _pedestrian_shortfall(
+    requested: int, stamps: list[str], source_exhausted: bool, shown: int, total: int
+) -> str | None:
+    """Was an den verlangten Stunden fehlt, oder ``None``, wenn nichts fehlt."""
+    notes = []
+    if len(stamps) < requested:
+        note = f"Nur {len(stamps)} von {requested} verlangten Stunden: "
+        if source_exhausted:
+            note += "Mehr Zeilen führt die Quelle im Moment nicht."
+        else:
+            note += (
+                f"Die Quelle führt mehr als {PEDESTRIAN_ROWS_PER_HOUR_MAX} Zeilen je Stunde, "
+                "mit denen dieses Tool rechnet. `zurich_datastore_query` mit "
+                f'`resource_id="{PEDESTRIAN_RESOURCE_ID}"` und '
+                '`filters={"timestamp": "<Zeitstempel>"}` liefert alle Zeilen einer Stunde.'
+            )
+        notes.append(note)
+    if total > shown:
+        notes.append(f"Gekürzt: {shown} von {total} Zeilen dieser Stunden.")
+    return " ".join(notes) or None
+
+
 class PedestrianInput(BaseModel):
     """Input für Passantenfrequenzen."""
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    limit: int = Field(default=24, description="Anzahl Stundenwerte (max. 168)", ge=1, le=168)
+    # Vorgabe 6: Bis 0.8.5 lieferte die Vorgabe 24 «Stundenwerte» 24 Zeilen,
+    # also sechs Stunden. Mit 6 bleibt der Aufruf ohne Argumente bei denselben
+    # Zeilen; mit 24 wüchse er im JSON-Format auf rund 155 kB (20.12.2026).
+    limit: int = Field(
+        default=6,
+        description=(
+            "Anzahl Stunden, neueste zuerst (max. 168 = eine Woche). Je Stunde kommt "
+            "eine Zeile pro Standort, heute vier: 24 Stunden sind 96 Zeilen."
+        ),
+        ge=1,
+        le=168,
+    )
     format: OutputFormat = Field(default="markdown", description=_FORMAT_FIELD_DESC)
 
 
@@ -591,30 +663,44 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
     Herausgeber, wie die Quelle sie führt.
 
     Returns:
-        Stundenwerte der Passantenfrequenz (neueste zuerst)
+        Die neuesten `limit` Stunden, je Stunde eine Zeile pro Standort
+        (neueste zuerst). Kommen weniger Stunden als verlangt, sagt die
+        Antwort es und warum.
     """
     try:
-        result, licence = await asyncio.gather(
-            ckan_request(
-                "datastore_search",
-                {
-                    "resource_id": PEDESTRIAN_RESOURCE_ID,
-                    "sort": "timestamp desc",
-                    "limit": params.limit,
-                },
-            ),
+        stamp_params = _pedestrian_stamp_params(params.limit)
+        stamp_result, licence = await asyncio.gather(
+            ckan_request("datastore_search", stamp_params),
             _dataset_licence(PEDESTRIAN_DATASET_SLUG),
+        )
+        stamp_rows = stamp_result.get("records", [])
+        stamps = _newest_hours(stamp_rows, params.limit)
+        result = (
+            await ckan_request("datastore_search", _pedestrian_rows_params(stamps))
+            if stamps
+            else {}
         )
         records = result.get("records", [])
 
         if not records:
             return "Keine Passantenfrequenz-Daten gefunden."
 
+        hours = len({r.get("timestamp") for r in records})
+        shortfall = _pedestrian_shortfall(
+            params.limit,
+            stamps,
+            source_exhausted=len(stamp_rows) < int(stamp_params["limit"]),
+            shown=len(records),
+            total=int(result.get("total") or 0),
+        )
+
         if params.format == "json":
             return _json_out(
                 {
-                    "total": result.get("total", 0),
+                    "total": stamp_result.get("total", 0),
+                    "hours": hours,
                     "count": len(records),
+                    "hint": shortfall,
                     "records": _strip_ids(records),
                     "dataset": PEDESTRIAN_DATASET_SLUG,
                     "license": licence,
@@ -636,7 +722,12 @@ async def zurich_pedestrian_traffic(params: PedestrianInput) -> str:
             lines.append(f"| {ts} | {loc} | {count} | {temp}°C | {weather} |")
 
         lines.append("")
-        lines.append(f"*{result.get('total', '?')} Messwerte total*")
+        lines.append(
+            f"*{hours} Stunden, {len(records)} Messwerte; "
+            f"{stamp_result.get('total', '?')} Messwerte total*"
+        )
+        if shortfall:
+            lines.append(f"**Hinweis**: {shortfall}")
         lines.append(f"*Daten: data.stadt-zuerich.ch, Datensatz `{PEDESTRIAN_DATASET_SLUG}`*\n")
         lines.append(_licence_line(licence, PEDESTRIAN_DATASET_SLUG))
         return "\n".join(lines)

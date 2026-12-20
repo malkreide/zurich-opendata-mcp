@@ -25,6 +25,7 @@ from zurich_opendata_mcp.config import (
     METEO_RESOURCE_ID,
     PARKENDD_URL,
     PEDESTRIAN_DATASET_SLUG,
+    PEDESTRIAN_RESOURCE_ID,
     VBZ_HALTESTELLEN_ID,
     WATER_MYTHENQUAI_ID,
     WATER_RELOAD_RETRIES,
@@ -33,6 +34,7 @@ from zurich_opendata_mcp.config import (
 )
 from zurich_opendata_mcp.tools import realtime
 from zurich_opendata_mcp.tools.realtime import (
+    PEDESTRIAN_ROWS_PER_HOUR_MAX,
     AirQualityInput,
     ParkingLiveInput,
     PedestrianInput,
@@ -590,9 +592,11 @@ async def test_water_error_path():
 
 @respx.mock
 async def test_pedestrian_empty_and_error():
-    respx.get(_DATASTORE).mock(return_value=_ckan({"total": 0, "records": []}))
+    route = respx.get(_DATASTORE).mock(return_value=_ckan({"total": 0, "records": []}))
     result = await zurich_pedestrian_traffic(PedestrianInput())
     assert "Keine Passantenfrequenz-Daten gefunden." == result
+    # Ohne Zeitstempel gibt es keine Stunden, nach denen zu fragen wäre.
+    assert route.call_count == 1
 
 
 @respx.mock
@@ -717,7 +721,14 @@ async def test_pedestrian_json_format():
         return_value=_ckan(
             {
                 "total": 3,
-                "records": [{"_id": 4, "location_name": "Mitte", "pedestrians_count": 1234}],
+                "records": [
+                    {
+                        "_id": 4,
+                        "timestamp": "2026-06-27T08:00:00Z",
+                        "location_name": "Mitte",
+                        "pedestrians_count": 1234,
+                    }
+                ],
             }
         )
     )
@@ -727,7 +738,9 @@ async def test_pedestrian_json_format():
     payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
 
     assert payload["total"] == 3
-    assert payload["records"] == [{"location_name": "Mitte", "pedestrians_count": 1234}]
+    assert payload["records"] == [
+        {"timestamp": "2026-06-27T08:00:00Z", "location_name": "Mitte", "pedestrians_count": 1234}
+    ]
 
 
 # Bis 0.8.5 nannte das Tool keine Lizenz, nur «Daten: data.stadt-zuerich.ch»,
@@ -736,12 +749,41 @@ async def test_pedestrian_json_format():
 # Standorten.
 
 
-def _pedestrian_source(dataset: httpx.Response | None = None) -> None:
-    """Die Quelle mit beiden Aufzeichnungen: Messwerte und Datensatz."""
-    respx.get(_DATASTORE).mock(return_value=_ckan(fixture_json("ckan_fussgaenger_messwerte")))
+# So viele Stunden umfasst die Aufzeichnung der Messwerte.
+_RECORDED_HOURS = len(fixture_json("ckan_fussgaenger_messwerte")["filters"]["timestamp"])
+
+
+def _pedestrian_source(
+    dataset: httpx.Response | None = None,
+    stamps: list[dict] | None = None,
+    rows: list[dict] | None = None,
+) -> respx.Route:
+    """Die Quelle aus den Aufzeichnungen, mit ihrer Bedeutung von `limit` und `filters`.
+
+    `limit` zählt Zeilen: Die Zeitstempel-Abfrage bekommt so viele Zeilen der
+    Aufzeichnung, wie sie verlangt, neueste zuerst. Die Messwert-Abfrage
+    bekommt die Zeilen der Stunden, die ihr Filter nennt, und `total` zählt
+    alle davon, auch die, die das Limit abschneidet. Ohne Argumente gelten die
+    Aufzeichnungen vom 20.12.2026.
+    """
+    stamp_answer = fixture_json("ckan_fussgaenger_zeitstempel")
+    stamp_rows = stamp_answer["records"] if stamps is None else stamps
+    row_rows = fixture_json("ckan_fussgaenger_messwerte")["records"] if rows is None else rows
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        params = request.url.params
+        limit = int(params["limit"])
+        if "filters" in params:
+            wanted = json.loads(params["filters"])["timestamp"]
+            hits = [r for r in row_rows if r["timestamp"] in wanted]
+            return _ckan({"total": len(hits), "records": hits[:limit]})
+        return _ckan({"total": stamp_answer["total"], "records": stamp_rows[:limit]})
+
+    route = respx.get(_DATASTORE).mock(side_effect=answer)
     respx.get(_PACKAGE_SHOW).mock(
         return_value=dataset or _ckan(fixture_json("ckan_fussgaenger_datensatz"))
     )
+    return route
 
 
 @respx.mock
@@ -750,7 +792,7 @@ async def test_pedestrian_names_the_licence_the_source_reports():
     assert dataset["license_id"] == "cc-by", "Vorbedingung: Die Aufzeichnung ist CC BY"
     _pedestrian_source()
 
-    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
 
     assert f"**Lizenz**: {dataset['license_title']} (`cc-by`)" in result
     assert f"Herausgeber: {dataset['author']}" in result
@@ -765,7 +807,9 @@ async def test_pedestrian_json_carries_the_licence():
     dataset = fixture_json("ckan_fussgaenger_datensatz")
     _pedestrian_source()
 
-    payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
 
     assert payload["dataset"] == dataset["name"]
     assert payload["license"]["id"] == dataset["license_id"]
@@ -786,8 +830,10 @@ async def test_pedestrian_json_carries_the_licence():
 async def test_pedestrian_without_licence_claims_none(answer):
     _pedestrian_source(answer)
 
-    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
-    payload = json.loads(await zurich_pedestrian_traffic(PedestrianInput(format="json")))
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
 
     assert "**Lizenz**: nicht ermittelt" in result
     assert "Daraus nicht auf CC0 schliessen" in result
@@ -807,7 +853,7 @@ async def test_pedestrian_without_licence_claims_none(answer):
 async def test_pedestrian_licence_conditions_follow_the_licence(licence_id, present, absent):
     _pedestrian_source(_ckan({"license_id": licence_id}))
 
-    result = await zurich_pedestrian_traffic(PedestrianInput(limit=8))
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
 
     url = f"{CKAN_BASE_URL}/dataset/{PEDESTRIAN_DATASET_SLUG}"
     assert f"**Lizenz**: {licence_id} (`{licence_id}`), {url}." in result
@@ -825,6 +871,112 @@ def test_pedestrian_description_names_every_recorded_location():
     missing = sorted(place for place in places if place not in description)
 
     assert not missing, f"Die Beschreibung nennt diese Standorte nicht: {missing}"
+
+
+# Bis 0.8.5 ging `limit` unverändert an die Quelle, und dort zählt es Zeilen,
+# nicht Stunden. Je Stunde gibt es eine Zeile pro Standort: Die Vorgabe von 24
+# «Stundenwerten» lieferte sechs Stunden (gemessen am 20.12.2026).
+
+
+@respx.mock
+async def test_pedestrian_limit_counts_hours_not_rows():
+    stamps = fixture_json("ckan_fussgaenger_zeitstempel")["records"]
+    newest = sorted({r["timestamp"] for r in stamps}, reverse=True)[:_RECORDED_HOURS]
+    recorded = fixture_json("ckan_fussgaenger_messwerte")["records"]
+    assert len(recorded) > _RECORDED_HOURS, "Vorbedingung: mehrere Zeilen je Stunde"
+    route = _pedestrian_source()
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS))
+
+    first, second = (call.request.url.params for call in route.calls)
+    assert first["fields"] == "timestamp"
+    assert int(first["limit"]) == _RECORDED_HOURS * PEDESTRIAN_ROWS_PER_HOUR_MAX
+    assert json.loads(second["filters"]) == {"timestamp": newest}
+    assert second["sort"] == "timestamp desc, location_name"
+    for record in recorded:
+        row = f"| {record['timestamp'][:16]} | {record['location_name']} | "
+        assert row in result, f"Zeile fehlt: {row}"
+    assert f"*{_RECORDED_HOURS} Stunden, {len(recorded)} Messwerte; " in result
+    assert "**Hinweis**" not in result
+
+
+def test_pedestrian_default_keeps_the_rows_of_before():
+    # Bis 0.8.5 lieferte die Vorgabe 24 Zeilen, an vier Standorten also sechs
+    # Stunden. Eine Vorgabe von 24 Stunden wären 96 Zeilen, im JSON-Format rund
+    # 155 kB (20.12.2026): mehr, als viele Clients von einem Tool annehmen.
+    assert PedestrianInput().limit == 6
+
+
+@respx.mock
+async def test_pedestrian_json_counts_hours():
+    recorded = fixture_json("ckan_fussgaenger_messwerte")["records"]
+    _pedestrian_source()
+
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS, format="json"))
+    )
+
+    assert payload["hours"] == _RECORDED_HOURS
+    assert payload["count"] == len(recorded)
+    assert payload["total"] == fixture_json("ckan_fussgaenger_zeitstempel")["total"]
+    assert payload["hint"] is None
+
+
+@respx.mock
+async def test_pedestrian_says_when_the_source_has_fewer_hours():
+    # Die Quelle hat nur die Zeilen der zwei aufgezeichneten Stunden, etwa
+    # während eines Neuimports. Verlangt sind drei.
+    stamps = fixture_json("ckan_fussgaenger_zeitstempel")["records"]
+    newest = sorted({r["timestamp"] for r in stamps}, reverse=True)[:_RECORDED_HOURS]
+    _pedestrian_source(stamps=[r for r in stamps if r["timestamp"] in newest])
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS + 1))
+    payload = json.loads(
+        await zurich_pedestrian_traffic(PedestrianInput(limit=_RECORDED_HOURS + 1, format="json"))
+    )
+
+    note = (
+        f"Nur {_RECORDED_HOURS} von {_RECORDED_HOURS + 1} verlangten Stunden: "
+        "Mehr Zeilen führt die Quelle im Moment nicht."
+    )
+    assert f"**Hinweis**: {note}" in result
+    assert f"*{_RECORDED_HOURS} Stunden, " in result
+    assert payload["hint"] == note
+    assert payload["hours"] == _RECORDED_HOURS
+
+
+@respx.mock
+async def test_pedestrian_says_when_an_hour_has_more_rows_than_expected():
+    # Erfunden, nicht gemessen: mehr Zeilen je Stunde, als das Tool abfragt.
+    # Dann decken die Zeitstempel weniger Stunden ab, und die Antwort muss es
+    # sagen, statt still weniger zu liefern.
+    stamp = fixture_json("ckan_fussgaenger_zeitstempel")["records"][0]
+    _pedestrian_source(stamps=[stamp] * (2 * PEDESTRIAN_ROWS_PER_HOUR_MAX))
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=2))
+
+    assert "**Hinweis**: Nur 1 von 2 verlangten Stunden: Die Quelle führt mehr als " in result
+    assert f'`resource_id="{PEDESTRIAN_RESOURCE_ID}"`' in result
+    assert "Mehr Zeilen führt die Quelle im Moment nicht" not in result
+
+
+@respx.mock
+async def test_pedestrian_says_when_rows_are_cut():
+    # Erfunden, nicht gemessen: Die neueste Stunde hat mehr Zeilen, als die
+    # zweite Abfrage holt.
+    stamps = fixture_json("ckan_fussgaenger_zeitstempel")["records"]
+    newest = max(r["timestamp"] for r in stamps)
+    hour = [
+        r for r in fixture_json("ckan_fussgaenger_messwerte")["records"] if r["timestamp"] == newest
+    ]
+    rows = hour * PEDESTRIAN_ROWS_PER_HOUR_MAX
+    _pedestrian_source(rows=rows)
+
+    result = await zurich_pedestrian_traffic(PedestrianInput(limit=1))
+
+    shown = PEDESTRIAN_ROWS_PER_HOUR_MAX
+    assert f"**Hinweis**: Gekürzt: {shown} von {len(rows)} Zeilen dieser Stunden." in result
+    assert "Nur " not in result
 
 
 @respx.mock

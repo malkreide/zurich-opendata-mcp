@@ -18,8 +18,9 @@ gefunden» meldet, die Schreibweise der Namen und IDs im ganzen Katalog und
 zuletzt die Katalogstatistik mit der Verteilung der Lizenzen, einmal
 vollstaendig und einmal so, wie 0.8.4 sie mit `facet.limit=15` stellte, und
 die Kategorienliste, gegen die sie die Kategorien prueft. Dazu die
-Passantenfrequenzen: der Datensatz mit seiner Lizenz und die neuesten
-Messwerte, so wie `zurich_pedestrian_traffic` beide abfragt. Die Auswahlregel
+Passantenfrequenzen: der Datensatz mit seiner Lizenz, die Zeitstempel der
+neuesten Zeilen und die Messwerte der neuesten Stunden, so wie
+`zurich_pedestrian_traffic` alle drei abfragt. Die Auswahlregel
 je Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -49,10 +50,14 @@ import httpx
 from zurich_opendata_mcp.config import (
     AIR_QUALITY_RESOURCE_ID,
     PEDESTRIAN_DATASET_SLUG,
-    PEDESTRIAN_RESOURCE_ID,
     STRB_RESOURCE_ID,
 )
 from zurich_opendata_mcp.tools.catalog import CATALOG_STATS_PARAMS, PUBLIC_GROUPS_PARAMS
+from zurich_opendata_mcp.tools.realtime import (
+    _newest_hours,
+    _pedestrian_rows_params,
+    _pedestrian_stamp_params,
+)
 from zurich_opendata_mcp.tools.strb import _strb_sql, _strb_where_clause
 
 # Der Import von tools/strb.py legt den MCP-Server an, und der meldet jede
@@ -93,8 +98,9 @@ STRB_SQL_080 = (
 # Facette, und die Quelle fuehrt mehr Kategorien. Neben der vollstaendigen
 # Anfrage aufgezeichnet, damit die Fixture zeigt, was die Grenze abschnitt.
 STATS_FACET_LIMIT_084 = "15"
-# Passantenfrequenzen: die Quelle fuehrt je Stunde eine Zeile pro Standort.
-PEDESTRIAN_LIMIT = 8
+# Passantenfrequenzen: so viele Stunden, wie das Tool sie mit `limit` verlangt.
+# Zwei reichen, damit jeder Standort mehrfach vorkommt.
+PEDESTRIAN_HOURS = 2
 # Ungueltige Anfragen, wie ein Modell sie stellt: Spalten- und Feldnamen in
 # falscher Schreibweise (PostgreSQL unterscheidet bei Namen in
 # Anfuehrungszeichen Gross und Klein) und eine unfertige WHERE-Klausel. CKAN
@@ -724,13 +730,26 @@ def record() -> int:
             f"Herausgeber «{pedestrian.get('author')}»",
         )
 
-        # 17) Die neuesten Messwerte, mit den Parametern des Tools. Zwei Stunden
-        #     reichen, damit jeder Standort vorkommt.
-        params_fg = {
-            "resource_id": PEDESTRIAN_RESOURCE_ID,
-            "sort": "timestamp desc",
-            "limit": PEDESTRIAN_LIMIT,
-        }
+        # 17) Die Zeitstempel der neuesten Zeilen und danach die Messwerte genau
+        #     der neuesten Stunden, mit den Parametern des Tools. `limit` zaehlt
+        #     bei der Quelle Zeilen, und je Stunde gibt es eine pro Standort.
+        params_ts = _pedestrian_stamp_params(PEDESTRIAN_HOURS)
+        r = c.get(f"{CKAN}/datastore_search", params=params_ts)
+        r.raise_for_status()
+        stamp_result = unwrap(r)
+        stamps = _newest_hours(stamp_result.get("records", []), PEDESTRIAN_HOURS)
+        if len(stamps) != PEDESTRIAN_HOURS:
+            raise SystemExit(f"datastore_search: {len(stamps)} statt {PEDESTRIAN_HOURS} Stunden")
+        write(
+            "ckan_fussgaenger_zeitstempel.json",
+            stamp_result,
+            f"{CKAN}/datastore_search?" + "&".join(f"{k}={v}" for k, v in params_ts.items()),
+            f"vollstaendig, wie `zurich_pedestrian_traffic` fuer {PEDESTRIAN_HOURS} Stunden "
+            f"fragt: {len(stamp_result.get('records', []))} Zeilen, nur `timestamp`; "
+            f"`total` echt ({stamp_result.get('total')}); neueste Stunden: {', '.join(stamps)}",
+        )
+
+        params_fg = _pedestrian_rows_params(stamps)
         r = c.get(f"{CKAN}/datastore_search", params=params_fg)
         r.raise_for_status()
         counts = unwrap(r)
@@ -739,8 +758,9 @@ def record() -> int:
             "ckan_fussgaenger_messwerte.json",
             counts,
             f"{CKAN}/datastore_search?" + "&".join(f"{k}={v}" for k, v in params_fg.items()),
-            f"die neuesten {PEDESTRIAN_LIMIT} Zeilen, wie `zurich_pedestrian_traffic` fragt; "
-            f"`total` echt ({counts.get('total')}); Standorte: {', '.join(places)}",
+            f"vollstaendig: alle Zeilen der {PEDESTRIAN_HOURS} neuesten Stunden, wie "
+            f"`zurich_pedestrian_traffic` fragt; {len(counts.get('records', []))} Zeilen; "
+            f"Standorte: {', '.join(places)}",
         )
 
     _write_provenance(recorded_at, entries)
