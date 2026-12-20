@@ -2,43 +2,63 @@
   "count": 950,
   "facets": {
     "license_id": {
-      "cc-zero": 921,
+      "cc-by": 13,
       "cc-by-sa": 16,
-      "cc-by": 13
+      "cc-zero": 921
     },
     "groups": {
-      "umwelt": 280,
-      "bevolkerung": 223,
-      "bauen-und-wohnen": 195,
-      "basiskarten": 147,
-      "verwaltung": 137,
-      "mobilitat": 131,
-      "volkswirtschaft": 61,
-      "politik": 46,
-      "energie": 42,
       "arbeit-und-erwerb": 41,
-      "gesundheit": 40,
+      "basiskarten": 147,
+      "bauen-und-wohnen": 195,
+      "bevoelkerung": 3,
+      "bevolkerung": 223,
+      "bildung": 9,
+      "energie": 42,
+      "finanzen": 10,
       "freizeit": 31,
-      "soziales": 28,
+      "gesundheit": 40,
+      "kriminalitat": 17,
       "kultur": 19,
-      "tourismus": 19
+      "mobilitaet": 1,
+      "mobilitat": 131,
+      "politik": 46,
+      "preise": 6,
+      "soziales": 28,
+      "tourismus": 19,
+      "umwelt": 280,
+      "verwaltung": 137,
+      "volkswirtschaft": 61
     },
     "res_format": {
+      "api": 13,
       "csv": 632,
-      "wms": 426,
-      "wfs": 410,
-      "shp": 392,
-      "gpkg": 385,
       "dxf": 333,
-      "wmts": 281,
-      "json": 191,
+      "feather": 1,
       "gdb": 186,
-      "tiff": 109,
-      "zip": 24,
+      "geojson": 1,
+      "gpkg": 385,
+      "html": 5,
+      "ili": 8,
+      "jpeg": 3,
+      "json": 191,
+      "kml": 1,
+      "laz": 4,
       "parquet": 20,
       "pdf": 14,
-      "api": 13,
-      "xyz": 10
+      "png": 6,
+      "rdf": 2,
+      "rest": 1,
+      "rest api": 1,
+      "shp": 392,
+      "tiff": 109,
+      "wfs": 410,
+      "wms": 426,
+      "wmts": 281,
+      "xlsx": 8,
+      "xml": 4,
+      "xyz": 10,
+      "yaml": 1,
+      "zip": 24
     }
   },
   "results": [],
@@ -93,9 +113,19 @@
           "count": 28
         },
         {
+          "name": "preise",
+          "display_name": "Preise",
+          "count": 6
+        },
+        {
           "name": "politik",
           "display_name": "Politik",
           "count": 46
+        },
+        {
+          "name": "mobilitaet",
+          "display_name": "Mobilität",
+          "count": 1
         },
         {
           "name": "mobilitat",
@@ -108,6 +138,11 @@
           "count": 19
         },
         {
+          "name": "kriminalitat",
+          "display_name": "Kri­mi­na­li­tät",
+          "count": 17
+        },
+        {
           "name": "gesundheit",
           "display_name": "Ge­sund­heit",
           "count": 40
@@ -118,14 +153,29 @@
           "count": 31
         },
         {
+          "name": "finanzen",
+          "display_name": "Finanzen",
+          "count": 10
+        },
+        {
           "name": "energie",
           "display_name": "Energie",
           "count": 42
         },
         {
+          "name": "bildung",
+          "display_name": "Bildung",
+          "count": 9
+        },
+        {
           "name": "bevolkerung",
           "display_name": "Bevölk­erung",
           "count": 223
+        },
+        {
+          "name": "bevoelkerung",
+          "display_name": "Bevölkerung",
+          "count": 3
         },
         {
           "name": "bauen-und-wohnen",
@@ -153,9 +203,24 @@
           "count": 24
         },
         {
+          "name": "yaml",
+          "display_name": "yaml",
+          "count": 1
+        },
+        {
           "name": "xyz",
           "display_name": "xyz",
           "count": 10
+        },
+        {
+          "name": "xml",
+          "display_name": "xml",
+          "count": 4
+        },
+        {
+          "name": "xlsx",
+          "display_name": "xlsx",
+          "count": 8
         },
         {
           "name": "wmts",
@@ -183,6 +248,26 @@
           "count": 392
         },
         {
+          "name": "rest api",
+          "display_name": "rest api",
+          "count": 1
+        },
+        {
+          "name": "rest",
+          "display_name": "rest",
+          "count": 1
+        },
+        {
+          "name": "rdf",
+          "display_name": "rdf",
+          "count": 2
+        },
+        {
+          "name": "png",
+          "display_name": "png",
+          "count": 6
+        },
+        {
           "name": "pdf",
           "display_name": "pdf",
           "count": 14
@@ -193,9 +278,34 @@
           "count": 20
         },
         {
+          "name": "laz",
+          "display_name": "laz",
+          "count": 4
+        },
+        {
+          "name": "kml",
+          "display_name": "kml",
+          "count": 1
+        },
+        {
           "name": "json",
           "display_name": "json",
           "count": 191
+        },
+        {
+          "name": "jpeg",
+          "display_name": "jpeg",
+          "count": 3
+        },
+        {
+          "name": "ili",
+          "display_name": "ili",
+          "count": 8
+        },
+        {
+          "name": "html",
+          "display_name": "html",
+          "count": 5
         },
         {
           "name": "gpkg",
@@ -203,9 +313,19 @@
           "count": 385
         },
         {
+          "name": "geojson",
+          "display_name": "geojson",
+          "count": 1
+        },
+        {
           "name": "gdb",
           "display_name": "gdb",
           "count": 186
+        },
+        {
+          "name": "feather",
+          "display_name": "feather",
+          "count": 1
         },
         {
           "name": "dxf",
