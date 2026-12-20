@@ -17,6 +17,7 @@ from zurich_opendata_mcp.config import (
     AIR_QUALITY_RESOURCE_ID,
     CKAN_API_URL,
     METEO_RESOURCE_ID,
+    PEDESTRIAN_RESOURCE_ID,
 )
 from zurich_opendata_mcp.http_client import ckan_request
 from zurich_opendata_mcp.server import (
@@ -166,6 +167,19 @@ async def test_pedestrian_traffic():
     result = await zurich_pedestrian_traffic(PedestrianInput(limit=5))
     assert "Passanten" in result or "Bahnhofstrasse" in result
     assert "Fehler" not in result
+    # Drift-Alarm: Die Beschreibung des Tools sagt CC BY und nennt vier
+    # Standorte. Ändert die Quelle eines davon, die Beschreibung mitziehen.
+    assert "nicht ermittelt" not in result
+    assert "(`cc-by`)" in result, "Lizenz geändert? Beschreibung anpassen"
+    rows = await ckan_request(
+        "datastore_search_sql",
+        {"sql": f'SELECT DISTINCT location_name FROM "{PEDESTRIAN_RESOURCE_ID}"'},
+    )
+    places = {r["location_name"] for r in rows["records"]}
+    description = " ".join((zurich_pedestrian_traffic.__doc__ or "").split())
+    missing = sorted(place for place in places if place not in description)
+    assert not missing, f"Standorte der Quelle, die die Beschreibung nicht nennt: {missing}"
+    assert len(places) == 4, f"Die Beschreibung nennt vier Standorte, die Quelle führt {places}"
 
 
 @pytest.mark.live

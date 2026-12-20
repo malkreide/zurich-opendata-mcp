@@ -1,0 +1,249 @@
+{
+  "author": "Stadtentwicklung, Präsidialdepartement",
+  "author_email": "",
+  "creator_user_id": "39148de7-9d92-45d8-8f5d-fd30f7de6511",
+  "dataQuality": "Siehe dazu «Detailinformationen bezüglich Datenqualität» unter Bemerkungen.\n\t\t",
+  "dataType": [
+    "Datenaggregat"
+  ],
+  "dateFirstPublished": "05.07.2022",
+  "dateLastUpdated": "20.12.2026",
+  "id": "3b2dd8cd-7abc-4db3-b4b3-6c7ae717c8be",
+  "isopen": true,
+  "legalInformation": " ",
+  "license_id": "cc-by",
+  "license_title": "Creative Commons Attribution",
+  "license_url": "http://www.opendefinition.org/licenses/cc-by",
+  "maintainer": "Open Data Zürich",
+  "maintainer_email": "opendata@zuerich.ch",
+  "metadata_created": "2022-07-13T11:47:16.659635",
+  "metadata_modified": "2026-12-20T06:55:16.822401",
+  "name": "hystreet_fussgaengerfrequenzen",
+  "notes": "Die Messung von Passantenfrequenzen kann wichtige Hinweise auf die Attraktivität und die Nutzung von Orten geben. Im Rahmen eines gemeinsamen Pilotprojektes zwischen dem internationalen Immobilienberatungsunternehmen CBRE, dem PropTech Unternehmen hystreet.com, Swiss Life Asset Managers, der Stadtentwicklung Zürich und der Vereinigung Zürcher Bahnhofstrasse werden durch die Firma Hystreet an der Bahnhofstrasse Passantenfrequenzen erhoben. \n\nDie Messungen erfolgen mit Laserscannern und werden stündlich aktualisiert. Aktuell gibt es **drei Messgebiete** (siehe [hystreet_locations.json](https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_locations.json)): \n\n- Bahnhofstrasse (Nord), \n- Bahnhofstrasse (Mitte),\n- Bahnhofstrasse (Süd), \n- Lintheschergasse (seit 13.03.2024),\n\nJedes der genannten Gebiete kann in drei Zonen unterteilt werden:\n\n- Zone 1\n- Zone 2\n- Zone 3\n\nDie Messwerte werden der Zone 99 angerechnet, falls sie keiner der drei Zonen zugeordnet werden können. Die Zonen definieren sich über die Straßen-/Bürgersteigseiten: Die gezählten Passanten sind jeweils einer Bürgersteigseite zugeordnet.\n\nBei allen Gebieten und Zonen kann zwischen Erwachsenen und Kindern sowie nach der Laufrichtung (Bürkliplatz oder Hauptbahnhof) unterschieden werden. \n\nDesweiteren beinhaltet der Datensatz auch Angaben zum Wetter und zur Temperatur während des Messzeitpunkts.",
+  "num_resources": 3,
+  "num_tags": 14,
+  "organization": {
+    "id": "stadt-zurich",
+    "name": "stadt-zurich",
+    "title": "Stadt Zürich",
+    "type": "organization",
+    "description": "",
+    "image_url": "https://www.stadt-zuerich.ch/content/dam/stzh/portal/Deutsch/OGD/Bilder/ckan/platzhalter_org_ckan.png",
+    "created": "2015-06-25T13:53:59.198168",
+    "is_organization": true,
+    "approval_status": "approved",
+    "state": "active"
+  },
+  "owner_org": "stadt-zurich",
+  "private": false,
+  "spatialRelationship": "Stadt Zürich",
+  "sszBemerkungen": "**Detailinformationen bezüglich Datenqualität:**\n\nBei den Zählwerten **vor dem 03.03.2022** (Testbetrieb)  können Inkonsistenzen vorkommen. Ab dem 03.03.2022 ist die Datenqualität in der Regel gut.\n\n- Bei den Zählungen vor dem 03.03.2022 können Inkonsistenzen auftreten. Im Gebiet «Bahnhofstrasse (Süd)» stimmt bis zum 03.03.2022 die Unterscheidung zwischen Erwachsenen und Kindern nicht. Alle Zählwerte wurden in diesem Zeitraum fäschlicherweise den Kindern zugeordnet.\n\n- Im Teilgebiet **Bahnhofstrasse (Nord)** fehlen die Messwerte zwischen:\n   - dem 14.09. – 23.12.2022 \n   - dem 03.03. – 21.09.2023 \nwegen Bauarbeiten.\n\n**Weitere Informationen vom Hersteller**\n\nWeitere ausführliche Informationen, wie eine Methodenbeschreibung, eine API-Dokumentation sowie der Zugang zu den Daten oder einem Dashboard für unentgeltlich registrierte User, finden Sie auf der [Webseite von Hystreet](https://hystreet.com).\n\n**Wo genau liegen die Zonen?**\n\nZu den Zonen werden hier - nicht wie bei den Untersuchungsgebieten (siehe [hystreet_locations.json](https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_locations.json)) - keine Geodaten zur Verfügung gestellt. \n\nDie Zonen definieren sich über die Strassen- oder Bürgersteigseiten: Die gezählten Passanten sind jeweils einer Bürgersteigseite zugeordnet.\nBei den Standorten Bahnhofstrase (Nord) und (Süd) ist die Zone 1 die westliche Bürgersteigseite, am Standort (Mitte) die östliche Bürgersteigseite. Zone 2 betrifft die Mitte der Straße, Zone 3 die vorgenannten gegenüberliegenden Bürgersteigseiten.\n\n**Ausfälle der Zählgeräte:**\n\nWenn einzelne **Zeitintervalle** für Zählstellen **fehlen**, so ist dies auf **Ausfälle des Zählgeräts** zurückzuführen.\n\n\n\n**Dateninterpretation:**\n\nGenerell sind bei Interpretationen der Zähldaten, wie z.B. der Entwicklung der Frequenzen, Randbedingungen zu berücksichtigen. Wie beispielsweise die Witterung, die Bevölkerungs- und Arbeitsplatzentwicklung, Veranstaltungen/Demonstrationen oder lokale Verkehrsverlagerungen infolge Baustellen oder Umleitungen.\n\n**Zeitangaben**\n\nAlle **Zeitangaben** sind **UTC**. Das Datumsformat entspricht dem [ISO 8601 Standard](http://www.w3.org/TR/NOTE-datetime).\n\n",
+  "sszFields": "[]",
+  "state": "active",
+  "timeRange": "laufende Nachführung seit Juni 2021",
+  "title": "Passantenfrequenzen an der Bahnhofstrasse - Stundenwerte",
+  "type": "dataset",
+  "updateInterval": [
+    "stuendlich"
+  ],
+  "url": "hystreet.com GmbH",
+  "version": "1.0",
+  "groups": [
+    {
+      "description": "",
+      "display_name": "Freizeit",
+      "id": "freizeit",
+      "image_display_url": "https://statistik.stadt-zuerich.ch/Modules/ogd_bspe/group_pics/kategorien-08.png",
+      "name": "freizeit",
+      "title": "Freizeit"
+    },
+    {
+      "description": "",
+      "display_name": "Mobilität",
+      "id": "mobilitat",
+      "image_display_url": "https://statistik.stadt-zuerich.ch/Modules/ogd_bspe/group_pics/kategorien-12.png",
+      "name": "mobilitat",
+      "title": "Mobilität"
+    },
+    {
+      "description": "",
+      "display_name": "Umwelt",
+      "id": "umwelt",
+      "image_display_url": "https://statistik.stadt-zuerich.ch/Modules/ogd_bspe/group_pics/kategorien-17.png",
+      "name": "umwelt",
+      "title": "Umwelt"
+    }
+  ],
+  "resources": [
+    {
+      "cache_last_updated": null,
+      "cache_url": null,
+      "created": "2023-01-16T13:29:57.412226",
+      "datastore_active": false,
+      "datastore_contains_all_records_of_source_file": false,
+      "description": null,
+      "filename": "hystreet_locations.json",
+      "format": "JSON",
+      "hash": "",
+      "id": "5ab63b69-1cae-4fcc-9ded-e7abb8ab634b",
+      "last_modified": "2026-12-20T06:53:23.117029",
+      "metadata_modified": "2026-12-20T06:53:23.146123",
+      "mimetype": "application/json",
+      "mimetype_inner": null,
+      "name": "hystreet_locations.json",
+      "package_id": "3b2dd8cd-7abc-4db3-b4b3-6c7ae717c8be",
+      "position": 0,
+      "resource_type": null,
+      "size": 1932,
+      "state": "active",
+      "url": "https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_locations.json",
+      "url_type": "upload"
+    },
+    {
+      "cache_last_updated": null,
+      "cache_url": null,
+      "created": "2024-12-18T15:32:44.964288",
+      "datastore_active": false,
+      "datastore_contains_all_records_of_source_file": false,
+      "description": null,
+      "filename": "hystreet_fussgaengerfrequenzen_seit2021.parquet",
+      "format": "parquet",
+      "hash": "",
+      "id": "b8869e4b-be90-4a1a-a2ff-e539a397ff50",
+      "last_modified": "2026-12-20T06:53:20.983725",
+      "markdown_snippet": "Analysiere diesen Datensatz direkt online – mit **Renku** in Python [![renku](https://renkulab.io/renku-badge.svg)](https://renkulab.io/p/opendatazurich/starter-code/sessions/01KC1K2SN2GAQSGJ3NY602EA95/start?PACKAGE_ID=hystreet_fussgaengerfrequenzen&RESOURCE_ID=b8869e4b-be90-4a1a-a2ff-e539a397ff50) oder R [![renku](https://renkulab.io/renku-badge.svg)](https://renkulab.io/p/opendatazurich/starter-code/sessions/01K7HKDF1S55RHSZPCK4SHTX1H/start?PACKAGE_ID=hystreet_fussgaengerfrequenzen&RESOURCE_ID=b8869e4b-be90-4a1a-a2ff-e539a397ff50), oder führe **SQL-Abfragen** in der **SQL Workbench** [![SQL](https://img.shields.io/badge/SQL-grey?style=flat&logo=DuckDB&logoSize=auto&labelColor=grey&color=grey&link=https%3A%2F%2Fsql-workbench.com)](https://sql-workbench.com/#queries=v0,%20%20-This-is-autogenerated-code-to-analyze-(meta)-data-from-OpenDataZurich,%20%20-All-information-refers-to-the-data-set-that-can-be-found-here%3A-https%3A%2F%2Fdata.stadt%20zuerich.ch%2Fdataset%2F3b2dd8cd%207abc%204db3%20b4b3%206c7ae717c8be,%20%20-get-metadata,CREATE-TABLE-metadata-AS-SELECT-*-FROM-read_json(%22https%3A%2F%2Fdata.stadt%20zuerich.ch%2Fapi%2Faction%2Fpackage_show%3Fid%3D3b2dd8cd%207abc%204db3%20b4b3%206c7ae717c8be%22)~,%20%20-use-this-to-display-metadata,%20%20-SELECT-result.title%2C-result.timeRange%2C-result.notes%2C-result.sszBemerkungen-FROM-metadata~,%20%20-get-data,CREATE-TABLE-ogdszh-AS-SELECT-*-FROM-read_parquet(%22https%3A%2F%2Fcors.sql%20workbench.com%2F%3Furl%3Dhttps%3A%2F%2Fdata.stadt%20zuerich.ch%2Fdataset%2Fhystreet_fussgaengerfrequenzen%2Fdownload%2Fhystreet_fussgaengerfrequenzen_seit2021.parquet%22)~,%20%20-show-the-first-5-rows-of-the-data,SELECT-*-FROM-ogdszh-LIMIT-5~) aus. Dieses **[Jupyter-Notebook](https://github.com/opendatazurich/starter-code/blob/main/02_python/hystreet_fussgaengerfrequenzen_b8869e4b-be90-4a1a-a2ff-e539a397ff50.ipynb)** sowie das **[R-Markdown](https://github.com/opendatazurich/starter-code/blob/main/01_r-markdown/hystreet_fussgaengerfrequenzen_b8869e4b-be90-4a1a-a2ff-e539a397ff50.Rmd)** können auch direkt von Github heruntergeladen werden.",
+      "metadata_modified": "2026-12-20T06:53:21.014446",
+      "mimetype": "application/octet-stream",
+      "mimetype_inner": null,
+      "name": "hystreet_fussgaengerfrequenzen_seit2021.parquet",
+      "package_id": "3b2dd8cd-7abc-4db3-b4b3-6c7ae717c8be",
+      "position": 1,
+      "resource_type": null,
+      "size": 6134135,
+      "state": "active",
+      "url": "https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_fussgaengerfrequenzen_seit2021.parquet",
+      "url_type": "upload"
+    },
+    {
+      "cache_last_updated": null,
+      "cache_url": null,
+      "ckan_url": "https://ckan-prod.zurich.datopian.com",
+      "created": "2022-07-13T11:50:39.084516",
+      "datastore_active": true,
+      "datastore_contains_all_records_of_source_file": true,
+      "description": null,
+      "filename": "hystreet_fussgaengerfrequenzen_seit2021.csv",
+      "format": "CSV",
+      "hash": "547bfe5cfa4322ba9c142f9fadb6d5c5",
+      "id": "ec1fc740-8e54-4116-aab7-3394575b4666",
+      "ignore_hash": false,
+      "last_modified": "2026-12-20T06:53:16.113395",
+      "markdown_snippet": "Analysiere diesen Datensatz direkt online – mit **Renku** in Python [![renku](https://renkulab.io/renku-badge.svg)](https://renkulab.io/p/opendatazurich/starter-code/sessions/01KC1K2SN2GAQSGJ3NY602EA95/start?PACKAGE_ID=hystreet_fussgaengerfrequenzen&RESOURCE_ID=ec1fc740-8e54-4116-aab7-3394575b4666) oder R [![renku](https://renkulab.io/renku-badge.svg)](https://renkulab.io/p/opendatazurich/starter-code/sessions/01K7HKDF1S55RHSZPCK4SHTX1H/start?PACKAGE_ID=hystreet_fussgaengerfrequenzen&RESOURCE_ID=ec1fc740-8e54-4116-aab7-3394575b4666), oder führe **SQL-Abfragen** in der **SQL Workbench** [![SQL](https://img.shields.io/badge/SQL-grey?style=flat&logo=DuckDB&logoSize=auto&labelColor=grey&color=grey&link=https%3A%2F%2Fsql-workbench.com)](https://sql-workbench.com/#queries=v0,%20%20-This-is-autogenerated-code-to-analyze-(meta)-data-from-OpenDataZurich,%20%20-All-information-refers-to-the-data-set-that-can-be-found-here%3A-https%3A%2F%2Fdata.stadt%20zuerich.ch%2Fdataset%2F3b2dd8cd%207abc%204db3%20b4b3%206c7ae717c8be,%20%20-get-metadata,CREATE-TABLE-metadata-AS-SELECT-*-FROM-read_json(%22https%3A%2F%2Fdata.stadt%20zuerich.ch%2Fapi%2Faction%2Fpackage_show%3Fid%3D3b2dd8cd%207abc%204db3%20b4b3%206c7ae717c8be%22)~,%20%20-use-this-to-display-metadata,%20%20-SELECT-result.title%2C-result.timeRange%2C-result.notes%2C-result.sszBemerkungen-FROM-metadata~,%20%20-get-data,CREATE-TABLE-ogdszh-AS-SELECT-*-FROM-read_CSV(%22https%3A%2F%2Fcors.sql%20workbench.com%2F%3Furl%3Dhttps%3A%2F%2Fdata.stadt%20zuerich.ch%2Fdataset%2Fhystreet_fussgaengerfrequenzen%2Fdownload%2Fhystreet_fussgaengerfrequenzen_seit2021.csv%22)~,%20%20-show-the-first-5-rows-of-the-data,SELECT-*-FROM-ogdszh-LIMIT-5~) aus. Dieses **[Jupyter-Notebook](https://github.com/opendatazurich/starter-code/blob/main/02_python/hystreet_fussgaengerfrequenzen_ec1fc740-8e54-4116-aab7-3394575b4666.ipynb)** sowie das **[R-Markdown](https://github.com/opendatazurich/starter-code/blob/main/01_r-markdown/hystreet_fussgaengerfrequenzen_ec1fc740-8e54-4116-aab7-3394575b4666.Rmd)** können auch direkt von Github heruntergeladen werden.",
+      "metadata_modified": "2026-12-20T06:55:16.835492",
+      "mimetype": "text/csv",
+      "mimetype_inner": null,
+      "name": "hystreet_fussgaengerfrequenzen_seit2021.csv",
+      "original_url": "https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_fussgaengerfrequenzen_seit2021.csv",
+      "package_id": "3b2dd8cd-7abc-4db3-b4b3-6c7ae717c8be",
+      "position": 2,
+      "queue_name": "default",
+      "resource_id": "ec1fc740-8e54-4116-aab7-3394575b4666",
+      "resource_type": null,
+      "set_url_type": false,
+      "size": 36803298,
+      "state": "active",
+      "task_created": "2026-12-20 06:53:17.753211",
+      "url": "https://data.stadt-zuerich.ch/dataset/hystreet_fussgaengerfrequenzen/download/hystreet_fussgaengerfrequenzen_seit2021.csv",
+      "url_type": "upload"
+    }
+  ],
+  "tags": [
+    {
+      "display_name": "bahnhofstrasse",
+      "id": "401945f2-450f-4955-83cc-2f6f9af2b87d",
+      "name": "bahnhofstrasse",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "fussgaengerzaehlung",
+      "id": "90ab808a-194e-4f6c-af7e-fe8ce87ae2ab",
+      "name": "fussgaengerzaehlung",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "fussverkehr",
+      "id": "cf042a1d-e589-49f0-a33a-42bbfa69ef84",
+      "name": "fussverkehr",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "github",
+      "id": "25317416-0db1-4979-b995-ede7e20ef184",
+      "name": "github",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "langsamverkehr",
+      "id": "d565c014-2abf-448a-8cdc-2cf2a83a3d6b",
+      "name": "langsamverkehr",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "messwerte",
+      "id": "a91ce9b3-2d5d-469d-b3c2-b98f643d3da1",
+      "name": "messwerte",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "passanten",
+      "id": "f7cb0e11-c69b-43a9-811e-b5bd52628c15",
+      "name": "passanten",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "planung",
+      "id": "209a9c8a-f363-438a-9749-34610750e904",
+      "name": "planung",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "punktdaten",
+      "id": "97235d2c-fcdd-4cc3-af19-0568471a306f",
+      "name": "punktdaten",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "sachdaten",
+      "id": "693d1584-be71-4808-bef8-9fa2f7c12883",
+      "name": "sachdaten",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "standort",
+      "id": "4892bfd7-812e-402b-9b05-d341d22536cc",
+      "name": "standort",
+      "state": "active",
+      "vocabulary_id": null
+    },
+    {
+      "display_name": "zaehlung",
+      "id": "57a585d0-4b16-430b-848b-95e30454a26b",
+      "name": "zaehlung",
+      "state": "active",
+      "vocabulary_id": null
+    }
+  ],
+  "relationships_as_subject": [],
+  "relationships_as_object": [],
+  "data_publisher": "hystreet.com GmbH"
+}

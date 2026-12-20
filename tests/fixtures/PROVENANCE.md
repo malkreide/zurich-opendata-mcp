@@ -134,3 +134,19 @@ diese Aufzeichnung angeht.
 - **Auswahl:** vollstaendig, wie `zurich_catalog_stats` prueft; 21 Kennungen. In der Facette, aber nicht in dieser Liste: bevoelkerung, mobilitaet
 - **Groesse:** 328 B
 - **SHA-256:** `fb86efb7baf0eaa76bd4860a3752cbc4e8c5569db2c50672c18777e94eeb2c12`
+
+## `ckan_fussgaenger_datensatz.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/package_show?id=hystreet_fussgaengerfrequenzen`
+- **Aufgezeichnet:** 2026-12-20
+- **Auswahl:** vollstaendig; Lizenz `cc-by`, Herausgeber «Stadtentwicklung, Präsidialdepartement»
+- **Groesse:** 16090 B
+- **SHA-256:** `e2fe54a8120597c3dff85bdbf03b9c72090d7d54f97a33c014c7c4106cdc1233`
+
+## `ckan_fussgaenger_messwerte.json`
+
+- **Quelle:** `https://data.stadt-zuerich.ch/api/3/action/datastore_search?resource_id=ec1fc740-8e54-4116-aab7-3394575b4666&sort=timestamp desc&limit=8`
+- **Aufgezeichnet:** 2026-12-20
+- **Auswahl:** die neuesten 8 Zeilen, wie `zurich_pedestrian_traffic` fragt; `total` echt (183204); Standorte: Bahnhofstrasse (Mitte), Bahnhofstrasse (Nord), Bahnhofstrasse (Süd), Lintheschergasse
+- **Groesse:** 16227 B
+- **SHA-256:** `0284e7b05755b1aeb8e33554950bb064dcfe97905e82526b87dbfe668bbac468`

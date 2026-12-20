@@ -35,7 +35,7 @@ MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open D
 - **`zurich_water_weather`** – 🌊 Zürichsee-Daten (Wassertemperatur, Pegel, Wind) im 10-Minuten-Raster; die Stadt veröffentlicht sie in Schüben, die Ausgabe nennt deshalb das Alter des neuesten Werts
 
 ### Echtzeit-Mobilitätsdaten
-- **`zurich_pedestrian_traffic`** – 🚶 Passantenfrequenzen Bahnhofstrasse (3 Standorte, stündlich)
+- **`zurich_pedestrian_traffic`** – 🚶 Passantenfrequenzen Bahnhofstrasse und Lintheschergasse (4 Standorte, stündlich; Lizenz CC BY, Quelle nennen)
 - **`zurich_vbz_passengers`** – 🚊 VBZ-Fahrgastzahlen (800'000+ Datensätze, alle Linien/Haltestellen)
 - **`zurich_parking_live`** – 🅿️ Echtzeit-Belegung von 36 Parkhäusern (ParkenDD)
 

@@ -17,7 +17,9 @@ ungueltige Anfragen neben ihrer korrigierten Form, wofuer CKAN «nicht
 gefunden» meldet, die Schreibweise der Namen und IDs im ganzen Katalog und
 zuletzt die Katalogstatistik mit der Verteilung der Lizenzen, einmal
 vollstaendig und einmal so, wie 0.8.4 sie mit `facet.limit=15` stellte, und
-die Kategorienliste, gegen die sie die Kategorien prueft. Die Auswahlregel
+die Kategorienliste, gegen die sie die Kategorien prueft. Dazu die
+Passantenfrequenzen: der Datensatz mit seiner Lizenz und die neuesten
+Messwerte, so wie `zurich_pedestrian_traffic` beide abfragt. Die Auswahlregel
 je Datei steht in `tests/fixtures/PROVENANCE.md` neben dem Abrufdatum — ohne Datum
 ist «aufgezeichnet» nach zwei Jahren von «ausgedacht» nicht mehr zu
 unterscheiden, weil die Datei gleich aussieht.
@@ -44,7 +46,12 @@ from pathlib import Path
 
 import httpx
 
-from zurich_opendata_mcp.config import AIR_QUALITY_RESOURCE_ID, STRB_RESOURCE_ID
+from zurich_opendata_mcp.config import (
+    AIR_QUALITY_RESOURCE_ID,
+    PEDESTRIAN_DATASET_SLUG,
+    PEDESTRIAN_RESOURCE_ID,
+    STRB_RESOURCE_ID,
+)
 from zurich_opendata_mcp.tools.catalog import CATALOG_STATS_PARAMS, PUBLIC_GROUPS_PARAMS
 from zurich_opendata_mcp.tools.strb import _strb_sql, _strb_where_clause
 
@@ -86,6 +93,8 @@ STRB_SQL_080 = (
 # Facette, und die Quelle fuehrt mehr Kategorien. Neben der vollstaendigen
 # Anfrage aufgezeichnet, damit die Fixture zeigt, was die Grenze abschnitt.
 STATS_FACET_LIMIT_084 = "15"
+# Passantenfrequenzen: die Quelle fuehrt je Stunde eine Zeile pro Standort.
+PEDESTRIAN_LIMIT = 8
 # Ungueltige Anfragen, wie ein Modell sie stellt: Spalten- und Feldnamen in
 # falscher Schreibweise (PostgreSQL unterscheidet bei Namen in
 # Anfuehrungszeichen Gross und Klein) und eine unfertige WHERE-Klausel. CKAN
@@ -698,6 +707,40 @@ def record() -> int:
             f"{CKAN}/group_list?" + "&".join(f"{k}={v}" for k, v in PUBLIC_GROUPS_PARAMS.items()),
             f"vollstaendig, wie `zurich_catalog_stats` prueft; {len(public)} Kennungen. "
             f"In der Facette, aber nicht in dieser Liste: {', '.join(not_listed) or 'keine'}",
+        )
+
+        # 16) Der Datensatz der Passantenfrequenzen, wie `zurich_pedestrian_traffic`
+        #     ihn nach Lizenz und Herausgeber fragt. Er steht nicht unter CC0.
+        r = c.get(f"{CKAN}/package_show", params={"id": PEDESTRIAN_DATASET_SLUG})
+        r.raise_for_status()
+        pedestrian = unwrap(r)
+        if not isinstance(pedestrian, dict) or not pedestrian.get("license_id"):
+            raise SystemExit("package_show: keine license_id — Antwortform geaendert?")
+        write(
+            "ckan_fussgaenger_datensatz.json",
+            pedestrian,
+            f"{CKAN}/package_show?id={PEDESTRIAN_DATASET_SLUG}",
+            f"vollstaendig; Lizenz `{pedestrian['license_id']}`, "
+            f"Herausgeber «{pedestrian.get('author')}»",
+        )
+
+        # 17) Die neuesten Messwerte, mit den Parametern des Tools. Zwei Stunden
+        #     reichen, damit jeder Standort vorkommt.
+        params_fg = {
+            "resource_id": PEDESTRIAN_RESOURCE_ID,
+            "sort": "timestamp desc",
+            "limit": PEDESTRIAN_LIMIT,
+        }
+        r = c.get(f"{CKAN}/datastore_search", params=params_fg)
+        r.raise_for_status()
+        counts = unwrap(r)
+        places = sorted({rec["location_name"] for rec in counts.get("records", [])})
+        write(
+            "ckan_fussgaenger_messwerte.json",
+            counts,
+            f"{CKAN}/datastore_search?" + "&".join(f"{k}={v}" for k, v in params_fg.items()),
+            f"die neuesten {PEDESTRIAN_LIMIT} Zeilen, wie `zurich_pedestrian_traffic` fragt; "
+            f"`total` echt ({counts.get('total')}); Standorte: {', '.join(places)}",
         )
 
     _write_provenance(recorded_at, entries)
