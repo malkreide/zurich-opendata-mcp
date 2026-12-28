@@ -410,6 +410,11 @@ ohne Lockfile und mit kaltem Cache, dann ein echter MCP-Handshake über
 `scripts/smoke_installed.py`. Der Lockfile-Lauf oben kann nicht bemerken, wenn
 eine Abhängigkeitsspanne für Fremde kaputt auflöst; dieser Job kann es.
 
+Vierter Job: **`promptfoo`**, nur auf PRs und **nicht required**. Er fährt die
+deterministische Suite unter `promptfoo/` (kein Netz, kein API-Key), an der auch
+der Improve-Loop von `mcp-continuous-auditor` arbeitet. Aufruf und Herkunft:
+`promptfoo/README.md`.
+
 **Live-Tests: geplanter Workflow vorhanden.** `.github/workflows/live-tests.yml`,
 `cron: "43 4 * * 1"` (wöchentlich Mo, 04:43 UTC). `ci.yml` hat zusätzlich einen
 eigenen Zeitplan (`17 6 * * 1`). DRIFT-005 ist hier erfüllt — die Live-Suite ist

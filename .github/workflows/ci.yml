@@ -139,6 +139,44 @@ jobs:
       - name: Start the installed server and complete an MCP handshake
         run: /tmp/fresh/bin/python scripts/smoke_installed.py /tmp/fresh/bin/zurich-opendata-mcp
 
+  promptfoo:
+    name: promptfoo (deterministische Suite)
+    # Same reason as `check`: everything here resolves from committed lockfiles,
+    # so a scheduled run would re-test nothing. Not a required context.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      PROMPTFOO_DISABLE_UPDATE: "1"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: |
+          uv sync --extra dev
+          npm ci --prefix promptfoo --no-audit --no-fund
+
+      # Without PROMPTFOO_PYTHON the provider runs under the runner's own
+      # python3, which does not have this package, and every test is red.
+      - name: Run the suite
+        run: |
+          PROMPTFOO_PYTHON="$PWD/.venv/bin/python" \
+            promptfoo/node_modules/.bin/promptfoo eval \
+            -c promptfoo/promptfooconfig.determ.yaml --no-progress-bar
+
   audit:
     runs-on: ubuntu-latest
     # A required check. The branch protection of `main` lists `audit` among
