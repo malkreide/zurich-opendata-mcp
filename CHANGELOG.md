@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `sqlparse` auf 0.6.1 gehoben, im Lock und als Floor (`>=0.6.0` ->
+  `>=0.6.1`). 0.6.0 trägt CVE-2026-112307: Mit `output_format='php'` kann
+  fremdes SQL PHP-Code in den erzeugten Schnipsel einschleusen. Dieser Server
+  ruft nur `sqlparse.parse()` auf und nutzt die PHP-Ausgabe nicht.
+
 ## [0.8.6] - 2026-12-20
 
 Patch für die Fussgängerfrequenzen. `zurich_pedestrian_traffic` lieferte
