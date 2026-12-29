@@ -1,0 +1,53 @@
+{
+  "_comment": "Recorded UPSTREAM response backing search_stadtratsbeschluesse (strb.py:146). The single-quote in the query is doubled by _strb_where_clause/_sql_escape so the payload stays inside the SQL literal; this fixture is the harmless result that comes back. Contract: the query reaches upstream only with its quote doubled (asserted on the recorded request, not on the output). `_routes` answers the tool's second, parallel request (`SELECT COUNT(*) AS cnt`): with one response for both, the tool raised KeyError: 'cnt' before producing any output.",
+  "_routes": [
+    {
+      "match": "COUNT(*)",
+      "payload": {
+        "success": true,
+        "result": {
+          "records": [
+            {
+              "cnt": 1
+            }
+          ],
+          "fields": [
+            {
+              "id": "cnt",
+              "type": "int8"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "success": true,
+  "result": {
+    "records": [
+      {
+        "strb_nr": "0001/2026",
+        "titel": "Genehmigung Quartierplan",
+        "departement": "Tiefbau- und Entsorgungsdepartement",
+        "datum": "2026-01-14"
+      }
+    ],
+    "fields": [
+      {
+        "id": "strb_nr",
+        "type": "text"
+      },
+      {
+        "id": "titel",
+        "type": "text"
+      },
+      {
+        "id": "departement",
+        "type": "text"
+      },
+      {
+        "id": "datum",
+        "type": "text"
+      }
+    ]
+  }
+}

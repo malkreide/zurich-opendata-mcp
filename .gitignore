@@ -29,3 +29,6 @@ env/
 # Local env
 .env
 .env.local
+
+# promptfoo (deterministische Suite)
+node_modules/
