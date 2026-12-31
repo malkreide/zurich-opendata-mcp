@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import UTC, datetime
 
 from mcp.types import ToolAnnotations
@@ -29,6 +30,7 @@ from ..config import (
     WATER_RELOAD_RETRIES,
     WATER_RELOAD_RETRY_INTERVAL,
     WATER_TIEFENBRUNNEN_ID,
+    WATER_TOTAL_BUDGET,
     AirParameter,
     MeteoParameter,
     OutputFormat,
@@ -44,6 +46,7 @@ from ..resolver import resolve_yearly_resource
 # Module aliases, so tests patch them here and not in the stdlib: setting
 # `asyncio.sleep` on the `asyncio` module would disarm it for the whole process.
 _sleep = asyncio.sleep
+_monotonic = time.monotonic
 
 
 def _utcnow() -> datetime:
@@ -371,11 +374,10 @@ class WaterWeatherInput(BaseModel):
     format: OutputFormat = Field(default="markdown", description=_FORMAT_FIELD_DESC)
 
 
-def _water_empty_message(station_name: str) -> str:
-    waited = WATER_RELOAD_RETRIES * WATER_RELOAD_RETRY_INTERVAL
+def _water_empty_message(station_name: str, answers: int, waited: float) -> str:
     return (
-        f"Die Quelle lieferte für Station {station_name} eine leere Messreihe, "
-        f"auch nach {WATER_RELOAD_RETRIES} Nachfragen über {waited:g} s. "
+        f"Die Quelle lieferte für Station {station_name} eine leere Messreihe "
+        f"({answers}-mal abgefragt, über {waited:.0f} s). "
         "Das ist keine Auskunft über die Messwerte: Daraus nicht schliessen, "
         "dass es keine gibt, und keine Werte an ihrer Stelle angeben."
     )
@@ -444,17 +446,33 @@ async def zurich_water_weather(params: WaterWeatherInput) -> str:
 
         # While the source reloads it, the table is briefly empty (see config).
         # An empty answer is asked again instead of being reported as "no data".
+        # The budget covers pauses and requests, so the answer arrives before
+        # the client gives up on the call.
         records: list[dict] = []
-        for attempt in range(WATER_RELOAD_RETRIES + 1):
-            if attempt:
-                await _sleep(WATER_RELOAD_RETRY_INTERVAL)
-            result = await ckan_request("datastore_search", query)
-            records = result.get("records", [])
-            if records:
+        started = _monotonic()
+        answers = 0
+        while True:
+            remaining = WATER_TOTAL_BUDGET - (_monotonic() - started)
+            try:
+                async with asyncio.timeout(remaining) as budget:
+                    result = await ckan_request("datastore_search", query)
+            except TimeoutError:
+                # `ckan_request` times out on its own as well. That is a source
+                # that does not answer, not an empty table: report it as such.
+                if not (budget.expired() and answers):
+                    raise
                 break
+            answers += 1
+            records = result.get("records", [])
+            if records or answers > WATER_RELOAD_RETRIES:
+                break
+            elapsed = _monotonic() - started
+            if elapsed + WATER_RELOAD_RETRY_INTERVAL >= WATER_TOTAL_BUDGET:
+                break
+            await _sleep(WATER_RELOAD_RETRY_INTERVAL)
 
         if not records:
-            message = _water_empty_message(station_name)
+            message = _water_empty_message(station_name, answers, _monotonic() - started)
             if params.format == "json":
                 return _json_out(
                     {"station": station_name, "count": 0, "measurements": [], "hint": message}
