@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `geodesy.geo.admin.ch` antwortete allen zwölf mit 200. Am Code ändert sich
   nichts.
 
+### Fixed
+
+- **`zurich_water_weather` antwortet, bevor der Client aufgibt.** Lädt die
+  Quelle ihre Tabelle neu, fragt das Tool bis zu neunmal nach. Begrenzt waren
+  nur die Pausen (45 s), nicht die Abfragen dazwischen. Mit 2 s je Abfrage
+  ergab das simuliert 65 s, und viele Clients brechen nach 60 s ab. Neu gilt
+  ein Budget von 55 s für Pausen und Abfragen zusammen
+  (`WATER_TOTAL_BUDGET`). Der Hinweis auf die leere Messreihe nennt die
+  tatsächliche Zahl der Abfragen und die tatsächliche Dauer. Befund aus dem
+  Codex-Review zu PR #156.
+
 ### Security
 
 - `sqlparse` auf 0.6.1 gehoben, im Lock und als Floor (`>=0.6.0` ->

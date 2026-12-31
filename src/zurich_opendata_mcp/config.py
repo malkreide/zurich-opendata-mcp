@@ -148,6 +148,9 @@ WATER_MYTHENQUAI_ID = "61e26c94-c521-473f-b7bf-bb0d73f21e9f"
 # on, cancels a request after 60 s by default (DEFAULT_REQUEST_TIMEOUT_MSEC).
 WATER_RELOAD_RETRY_INTERVAL = 5.0
 WATER_RELOAD_RETRIES = 9
+# The pauses are not the whole wait: requests take time too, up to 25 s each
+# (`retry.TOTAL_BUDGET_SECONDS`). This bounds both together, below those 60 s.
+WATER_TOTAL_BUDGET = 55.0
 PEDESTRIAN_RESOURCE_ID = "ec1fc740-8e54-4116-aab7-3394575b4666"  # hystreet
 # Der Datensatz dazu. Er steht als einziger der fest verdrahteten Echtzeit-
 # Datensätze nicht unter CC0 (20.12.2026: `cc-by`), deshalb liest

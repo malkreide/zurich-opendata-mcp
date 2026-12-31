@@ -6,6 +6,7 @@ Covers the ParkenDD JSON source and the CKAN DataStore-backed tools
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,7 @@ from zurich_opendata_mcp.config import (
     WATER_RELOAD_RETRIES,
     WATER_RELOAD_RETRY_INTERVAL,
     WATER_TIEFENBRUNNEN_ID,
+    WATER_TOTAL_BUDGET,
 )
 from zurich_opendata_mcp.tools import realtime
 from zurich_opendata_mcp.tools.realtime import (
@@ -373,13 +375,18 @@ def _recorded(station: str, which: str) -> httpx.Response:
 
 @pytest.fixture
 def sleeps(monkeypatch) -> list[float]:
-    """Record the pauses the water tool takes between asking again."""
+    """Record the pauses the water tool takes between asking again.
+
+    Its clock moves by the pauses alone, so requests cost nothing here. The
+    two tests on slow requests below bring their own time.
+    """
     taken: list[float] = []
 
     async def _record(seconds: float) -> None:
         taken.append(seconds)
 
     monkeypatch.setattr(realtime, "_sleep", _record)
+    monkeypatch.setattr(realtime, "_monotonic", lambda: sum(taken))
     return taken
 
 
@@ -453,12 +460,82 @@ async def test_a_table_that_stays_empty_is_not_reported_as_no_data(sleeps):
     assert route.call_count == WATER_RELOAD_RETRIES + 1
     assert sleeps == [WATER_RELOAD_RETRY_INTERVAL] * WATER_RELOAD_RETRIES
     assert result == (
-        "Die Quelle lieferte für Station Mythenquai eine leere Messreihe, "
-        "auch nach 9 Nachfragen über 45 s. "
+        "Die Quelle lieferte für Station Mythenquai eine leere Messreihe "
+        "(10-mal abgefragt, über 45 s). "
         "Das ist keine Auskunft über die Messwerte: Daraus nicht schliessen, "
         "dass es keine gibt, und keine Werte an ihrer Stelle angeben."
     )
     assert "Keine Daten" not in result
+
+
+@respx.mock
+async def test_slow_empty_answers_stop_before_the_client_gives_up(monkeypatch):
+    """Requests count against the budget, not only the pauses.
+
+    Ten empty answers of two seconds each plus nine pauses of five are 65 s,
+    past the 60 s after which the client cancels (Codex, PR #156).
+    """
+    now = 0.0
+
+    async def _pause(seconds: float) -> None:
+        nonlocal now
+        now += seconds
+
+    def _slow(_request: httpx.Request) -> httpx.Response:
+        nonlocal now
+        now += 2.0
+        return _recorded("mythenquai", "leer")
+
+    monkeypatch.setattr(realtime, "_sleep", _pause)
+    monkeypatch.setattr(realtime, "_monotonic", lambda: now)
+    route = respx.get(_DATASTORE).mock(side_effect=_slow)
+
+    result = await zurich_water_weather(WaterWeatherInput(station="mythenquai"))
+
+    assert now <= WATER_TOTAL_BUDGET < 60
+    assert route.call_count == 8
+    assert "(8-mal abgefragt, über 51 s)" in result
+
+
+@respx.mock
+async def test_a_hanging_request_is_cut_at_the_budget_in_real_time(monkeypatch):
+    """The clock is real here: a request that hangs must not outlive the budget."""
+    monkeypatch.setattr(realtime, "WATER_TOTAL_BUDGET", 0.3)
+    monkeypatch.setattr(realtime, "WATER_RELOAD_RETRY_INTERVAL", 0.0)
+    calls = 0
+
+    async def _then_hang(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            await asyncio.sleep(5)
+        return _recorded("mythenquai", "leer")
+
+    respx.get(_DATASTORE).mock(side_effect=_then_hang)
+
+    started = time.monotonic()
+    result = await zurich_water_weather(WaterWeatherInput(station="mythenquai"))
+
+    assert time.monotonic() - started < 2
+    assert calls == 2
+    # The unanswered request does not count as an empty answer.
+    assert "eine leere Messreihe (1-mal abgefragt" in result
+
+
+@respx.mock
+async def test_a_source_that_does_not_answer_is_not_called_empty(monkeypatch, sleeps):
+    """`fetch_with_retry` ends in a TimeoutError too; that one is an outage."""
+    respx.get(_DATASTORE).mock(
+        side_effect=[
+            _recorded("mythenquai", "leer"),
+            *[httpx.ConnectTimeout("")] * 4,
+        ]
+    )
+
+    result = await zurich_water_weather(WaterWeatherInput(station="mythenquai"))
+
+    assert "Fehler bei Wasserwetter" in result
+    assert "leere Messreihe" not in result
 
 
 @respx.mock
