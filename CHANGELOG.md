@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Beide READMEs: Geoportal und Paris API antworten nur noch aus der
+  Schweiz** (#151). Der Hinweis vom 18.12.2026 nannte die USA und Kanada und
+  hielt Europa und Asien für unbetroffen. Das stimmt nicht mehr: Am 31.12.2026
+  verbanden sich über check-host.net nur die zwei Messpunkte in Zürich, die
+  zehn übrigen (Österreich, Deutschland, Niederlande, Serbien, Japan, USA,
+  Kanada) nicht. Positivkontrolle im selben Durchgang:
+  `geodesy.geo.admin.ch` antwortete allen zwölf mit 200. Am Code ändert sich
+  nichts.
+
 ### Security
 
 - `sqlparse` auf 0.6.1 gehoben, im Lock und als Floor (`>=0.6.0` ->
