@@ -68,7 +68,7 @@ class TourismSearchInput(BaseModel):
     ),
 )
 async def zurich_tourism(params: TourismSearchInput) -> str:
-    """Sucht Attraktionen, Restaurants, Hotels und Events über die Zürich Tourismus API.
+    """Sucht Ausflugsziele, Museen, Restaurants, Hotels und Events bei Zürich Tourismus.
 
     Liefert Informationen zu Sehenswürdigkeiten, gastronomischen Angeboten,
     Unterkünften, Aktivitäten und Veranstaltungen in Zürich.

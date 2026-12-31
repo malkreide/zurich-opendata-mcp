@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Tool-Beschreibungen in Alltagssprache.** Zehn Tools nennen jetzt auch die
+  Wörter, mit denen Leute fragen (Stadtparlament, Feinstaub, Parkhäuser,
+  Schulhäuser). Stadtrat (Stadtregierung) und Gemeinderat (Stadtparlament)
+  verweisen aufeinander. `zurich_strb_search` heisst nicht mehr «Volltext»:
+  Gesucht wird nur im Titel. Der Parametertext von `party` sagt neu, dass der
+  Filter zusammen mit `commission` nicht wirkt. Namen, Parameter und
+  Antworten bleiben gleich.
+
 - **Beide READMEs: Geoportal und Paris API antworten nur noch aus der
   Schweiz** (#151). Der Hinweis vom 18.12.2026 nannte die USA und Kanada und
   hielt Europa und Asien für unbetroffen. Das stimmt nicht mehr: Am 31.12.2026

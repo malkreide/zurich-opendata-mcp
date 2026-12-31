@@ -110,11 +110,12 @@ class GeoFeaturesInput(BaseModel):
     ),
 )
 async def zurich_geo_features(params: GeoFeaturesInput) -> str:
-    """Ruft Geodaten aus dem WFS-Geoportal der Stadt Zürich als GeoJSON ab.
+    """Ruft Standorte und Gebiete aus dem Geoportal der Stadt Zürich als GeoJSON ab (WFS).
 
     Liefert geografische Features (Punkte, Polygone) mit Eigenschaften
-    wie Name, Adresse, Kategorie etc. Nützlich für Schulanlagen,
-    Stadtkreise, Spielplätze, Veloprüfstrecken und mehr.
+    wie Name, Adresse, Kategorie etc. Nützlich für Schulanlagen (Schulhäuser,
+    Kindergärten, Horte), Schulweg-Übergänge, Schul- und Stadtkreise,
+    Spielplätze, Sportanlagen, Abfall-Sammelstellen, Veloprüfstrecken und mehr.
 
     Returns:
         GeoJSON FeatureCollection mit Features und ihren Eigenschaften
