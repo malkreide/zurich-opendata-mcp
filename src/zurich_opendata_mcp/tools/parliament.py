@@ -164,11 +164,12 @@ class ParliamentSearchInput(BaseModel):
     ),
 )
 async def zurich_parliament_search(params: ParliamentSearchInput) -> str:
-    """Durchsucht die Geschäfte des Gemeinderats der Stadt Zürich (Paris API).
+    """Durchsucht Vorstösse und Geschäfte des Gemeinderats, des Stadtparlaments von Zürich.
 
     Findet Interpellationen, Motionen, Postulate, Anfragen und weitere
     parlamentarische Vorstösse. Besonders nützlich für Schulthemen, da viele
-    Geschäfte das SSD (Schul- und Sportdepartement) betreffen.
+    Geschäfte das SSD (Schul- und Sportdepartement) betreffen. Beschlüsse des
+    Stadtrats (Stadtregierung) liefert zurich_strb_search. Datenquelle: Paris API.
 
     Returns:
         Markdown-Liste der gefundenen Gemeinderatsgeschäfte
@@ -244,7 +245,10 @@ class ParliamentMembersInput(BaseModel):
     )
     party: str | None = Field(
         default=None,
-        description="Parteiname, z.B. 'SP', 'SVP', 'Grüne', 'FDP', 'GLP', 'AL', 'Mitte'",
+        description=(
+            "Parteiname, z.B. 'SP', 'SVP', 'Grüne', 'FDP', 'GLP', 'AL', 'Mitte'. "
+            "Wirkt nicht zusammen mit commission."
+        ),
     )
     commission: str | None = Field(
         default=None,
@@ -271,7 +275,7 @@ class ParliamentMembersInput(BaseModel):
     ),
 )
 async def zurich_parliament_members(params: ParliamentMembersInput) -> str:
-    """Sucht Mitglieder des Gemeinderats der Stadt Zürich.
+    """Sucht Mitglieder des Gemeinderats, des Stadtparlaments von Zürich: Wer sitzt für welche Partei?
 
     Ermöglicht die Suche nach Name, Partei und Kommissionszugehörigkeit.
     Zeigt aktuelle Mandate und Funktionen.

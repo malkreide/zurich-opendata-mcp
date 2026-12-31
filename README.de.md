@@ -54,7 +54,7 @@ MCP (Model Context Protocol) Server für den KI-gestützten Zugriff auf **Open D
 - **`zurich_sparql`** – 📊 SPARQL-Abfragen auf dem statistischen Linked Data Endpoint *(Endpunkt noch nicht produktiv — das Tool ist **standardmässig nicht registriert**; Opt-in via Umgebungsvariable `ZURICH_OPENDATA_ENABLE_SPARQL=1`)*
 
 ### Stadtratsbeschlüsse
-- **`zurich_strb_search`** – 📜 Volltextsuche in öffentlichen Stadtratsbeschlüssen (Titel, Departement, Datumsbereich)
+- **`zurich_strb_search`** – 📜 Titelsuche in öffentlichen Stadtratsbeschlüssen (Filter: Departement, Datumsbereich)
 - **`zurich_strb_by_department`** – 📜 Alle Beschlüsse eines Departements (z.B. `SSD`, `FD`, `PRD`)
 - **`zurich_strb_detail`** – 📜 Einzelner Beschluss anhand der `NNNN/JJJJ`-Nummer
 

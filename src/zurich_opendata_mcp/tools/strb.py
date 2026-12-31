@@ -188,7 +188,7 @@ def _naechste_schritte(schritte: list[str]) -> str:
 
 
 class SearchSTRBInput(BaseModel):
-    """Input für die Volltextsuche in Stadtratsbeschlüssen."""
+    """Input für die Titelsuche in Stadtratsbeschlüssen."""
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
@@ -244,7 +244,10 @@ class SearchSTRBInput(BaseModel):
     ),
 )
 async def zurich_strb_search(params: SearchSTRBInput) -> str:
-    """Durchsucht die öffentlichen Stadtratsbeschlüsse (STRB) der Stadt Zürich per Volltext.
+    """Sucht im Titel der Stadtratsbeschlüsse (STRB): Was hat der Stadtrat von Zürich beschlossen?
+
+    Der Stadtrat ist die Stadtregierung (Exekutive). Vorstösse und Geschäfte des
+    Gemeinderats (Stadtparlament) liefert zurich_parliament_search.
 
     Nutzt den CKAN Datastore SQL-Endpoint für flexible ILIKE-Suche im Beschlusstitel
     mit optionalen Filtern nach Departement und/oder Datumsbereich.

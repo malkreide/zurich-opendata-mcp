@@ -54,7 +54,7 @@ An MCP (Model Context Protocol) server providing AI-powered access to **Open Dat
 - **`zurich_sparql`** – 📊 SPARQL queries on the statistical linked data endpoint *(endpoint not productive yet — the tool is **not registered by default**; opt in with the environment variable `ZURICH_OPENDATA_ENABLE_SPARQL=1`)*
 
 ### Stadtratsbeschlüsse (Council Resolutions)
-- **`zurich_strb_search`** – 📜 Full-text search of public council resolutions (title, department, date range)
+- **`zurich_strb_search`** – 📜 Title search in public council resolutions (filters: department, date range)
 - **`zurich_strb_by_department`** – 📜 List all resolutions of a department (e.g. `SSD`, `FD`, `PRD`)
 - **`zurich_strb_detail`** – 📜 Single resolution by `NNNN/YYYY` number
 

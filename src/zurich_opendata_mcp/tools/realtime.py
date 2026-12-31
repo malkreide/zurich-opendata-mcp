@@ -77,7 +77,7 @@ class ParkingLiveInput(BaseModel):
     ),
 )
 async def zurich_parking_live(params: ParkingLiveInput | None = None) -> str:
-    """Ruft Echtzeit-Parkplatz-Belegungsdaten für die Stadt Zürich ab.
+    """Zeigt in Echtzeit, wo es in Zürich freie Parkplätze gibt (Parkhäuser und Parkplätze).
 
     Liefert aktuelle Daten von 36 Parkhäusern und Parkplätzen:
     freie Plätze, Gesamtkapazität, Standort und Status.
@@ -155,7 +155,7 @@ class WeatherLiveInput(BaseModel):
     ),
 )
 async def zurich_weather_live(params: WeatherLiveInput) -> str:
-    """Liefert stündlich aktualisierte Wetterdaten der UGZ-Messstationen Zürich.
+    """Liefert stündlich aktualisierte Wetterdaten aus Zürich: Temperatur, Luftfeuchte, Regendauer.
 
     Datenquelle: Umwelt- und Gesundheitsschutz Stadt Zürich (UGZ).
     Messstationen: Stampfenbachstrasse, Schimmelstrasse, Rosengartenstrasse,
@@ -281,10 +281,10 @@ class AirQualityInput(BaseModel):
     ),
 )
 async def zurich_air_quality(params: AirQualityInput) -> str:
-    """Liefert stündlich aktualisierte Luftqualitätsmessungen aus Zürich.
+    """Zeigt die Luftqualität in Zürich, stündlich aktualisiert: Feinstaub, Ozon, Stickoxide.
 
     Datenquelle: Umwelt- und Gesundheitsschutz Stadt Zürich (UGZ).
-    Parameter: NO, NO2, NOx, O3, PM10, PM2.5.
+    Parameter: NO, NO2, NOx (Stickoxide), O3 (Ozon), PM10, PM2.5 (Feinstaub).
 
     Returns:
         Aktuelle Schadstoffwerte je Station mit Einheiten
@@ -420,9 +420,9 @@ def _format_age(minutes: int) -> str:
     ),
 )
 async def zurich_water_weather(params: WaterWeatherInput) -> str:
-    """Liefert die zuletzt veröffentlichten Messwerte der Wasserschutzpolizei Zürich.
+    """Zeigt die zuletzt veröffentlichten Werte vom Zürichsee: Wassertemperatur, Wind, Wasserstand.
 
-    Stationen am Zürichsee: Tiefenbrunnen und Mythenquai.
+    Stationen der Wasserschutzpolizei: Tiefenbrunnen und Mythenquai.
     Messraster 10 Minuten mit See- und Lufttemperatur, Wind, Wasserstand,
     Niederschlag, Luftdruck, Taupunkt, Globalstrahlung.
 
@@ -845,7 +845,7 @@ class VBZPassengersInput(BaseModel):
     ),
 )
 async def zurich_vbz_passengers(params: VBZPassengersInput) -> str:
-    """Fragt Fahrgastzahlen der Verkehrsbetriebe Zürich (VBZ) ab.
+    """Zeigt, wie viele Fahrgäste mit Tram und Bus der VBZ fahren, je Linie und Haltestelle.
 
     Jährlich aktualisierte Ein-/Aussteiger-Zahlen pro Linie und Haltestelle.
     Die Daten umfassen Tram, Bus, Trolleybus und Seilbahnen.
